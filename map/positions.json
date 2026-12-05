@@ -1,0 +1,666 @@
+{
+  "trento": {
+    "name": "Trento",
+    "state": "live",
+    "lat": 46.07,
+    "lon": 11.12,
+    "institutions": [
+      "Università degli Studi di Trento (TANGO coordinator; RESILIOUS)",
+      "Fondazione Bruno Kessler",
+      "Afliant SRL",
+      "APSS / ASUIT Trentino (TANGO partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 52.54,
+      "y": 17.77
+    },
+    "europe": {
+      "x": 57.52,
+      "y": 60.48,
+      "px": [
+        437.1,
+        284.2
+      ]
+    }
+  },
+  "delft": {
+    "name": "Delft",
+    "state": "live",
+    "lat": 52,
+    "lon": 4.37,
+    "institutions": [
+      "Technische Universiteit Delft (RESILIOUS coordinator)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 50.95,
+      "y": 14.29
+    },
+    "europe": {
+      "x": 45.2,
+      "y": 33.74,
+      "px": [
+        343.5,
+        158.6
+      ]
+    }
+  },
+  "london": {
+    "name": "London",
+    "state": "partner",
+    "lat": 51.52,
+    "lon": -0.04,
+    "institutions": [
+      "Queen Mary University of London"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 49.99,
+      "y": 14.57
+    },
+    "europe": {
+      "x": 37.15,
+      "y": 36.03,
+      "px": [
+        282.4,
+        169.4
+      ]
+    }
+  },
+  "vienna": {
+    "name": "Vienna",
+    "state": "partner",
+    "lat": 48.2,
+    "lon": 16.37,
+    "institutions": [
+      "Technische Universität Wien"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 53.68,
+      "y": 16.49
+    },
+    "europe": {
+      "x": 67.1,
+      "y": 51.24,
+      "px": [
+        510,
+        240.8
+      ]
+    }
+  },
+  "darmstadt": {
+    "name": "Darmstadt",
+    "state": "partner",
+    "lat": 49.87,
+    "lon": 8.66,
+    "institutions": [
+      "Technische Universität Darmstadt (RESILIOUS, TANGO)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 51.92,
+      "y": 15.51
+    },
+    "europe": {
+      "x": 53.03,
+      "y": 43.72,
+      "px": [
+        403,
+        205.5
+      ]
+    }
+  },
+  "madrid": {
+    "name": "Madrid",
+    "state": "partner",
+    "lat": 40.52,
+    "lon": -3.66,
+    "institutions": [
+      "Telefónica Innovación Digital SL (Distrito Telefónica, Las Tablas)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 49.13,
+      "y": 21.23
+    },
+    "europe": {
+      "x": 30.55,
+      "y": 83,
+      "px": [
+        232.2,
+        390.1
+      ]
+    }
+  },
+  "brussels": {
+    "name": "Brussels",
+    "state": "partner",
+    "lat": 50.84,
+    "lon": 4.37,
+    "institutions": [
+      "Centre for European Policy Studies (CEPS)",
+      "28DIGITAL"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 50.96,
+      "y": 14.95
+    },
+    "europe": {
+      "x": 45.2,
+      "y": 39.23,
+      "px": [
+        343.5,
+        184.4
+      ]
+    }
+  },
+  "pisa": {
+    "name": "Pisa",
+    "state": "partner",
+    "lat": 43.72,
+    "lon": 10.4,
+    "institutions": [
+      "Università di Pisa",
+      "Scuola Normale Superiore"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 52.42,
+      "y": 19.21
+    },
+    "europe": {
+      "x": 56.2,
+      "y": 70.27,
+      "px": [
+        427.2,
+        330.3
+      ]
+    }
+  },
+  "paris": {
+    "name": "Paris",
+    "state": "partner",
+    "lat": 48.85,
+    "lon": 2.34,
+    "institutions": [
+      "Université Paris Cité",
+      "CNRS"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 50.52,
+      "y": 16.11
+    },
+    "europe": {
+      "x": 41.5,
+      "y": 48.34,
+      "px": [
+        315.4,
+        227.2
+      ]
+    }
+  },
+  "bilbao": {
+    "name": "Bilbao",
+    "state": "partner",
+    "lat": 43.27,
+    "lon": -2.94,
+    "institutions": [
+      "BCAM - Basque Center for Applied Mathematics"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 49.31,
+      "y": 19.49
+    },
+    "europe": {
+      "x": 31.86,
+      "y": 72.1,
+      "px": [
+        242.1,
+        338.9
+      ]
+    }
+  },
+  "belgrade": {
+    "name": "Belgrade",
+    "state": "partner",
+    "lat": 44.81,
+    "lon": 20.46,
+    "institutions": [
+      "SHARE Fondacija",
+      "A11 - Initiative for Economic and Social Rights",
+      "Ministry for Family Care and Demography (Serbia)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 54.72,
+      "y": 18.54
+    },
+    "europe": {
+      "x": 74.56,
+      "y": 65.78,
+      "px": [
+        566.7,
+        309.2
+      ]
+    }
+  },
+  "halle": {
+    "name": "Halle (Saale)",
+    "state": "partner",
+    "lat": 51.49,
+    "lon": 11.97,
+    "institutions": [
+      "Martin-Luther-Universität Halle-Wittenberg"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 52.62,
+      "y": 14.58
+    },
+    "europe": {
+      "x": 59.07,
+      "y": 36.17,
+      "px": [
+        448.9,
+        170
+      ]
+    }
+  },
+  "swansea": {
+    "name": "Swansea",
+    "state": "partner",
+    "lat": 51.61,
+    "lon": -3.98,
+    "institutions": [
+      "Swansea University (TANGO partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 49.13,
+      "y": 14.51
+    },
+    "europe": {
+      "x": 29.96,
+      "y": 35.6,
+      "px": [
+        227.7,
+        167.3
+      ]
+    }
+  },
+  "coventry": {
+    "name": "Coventry",
+    "state": "partner",
+    "lat": 52.38,
+    "lon": -1.56,
+    "institutions": [
+      "University of Warwick (TANGO partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 49.66,
+      "y": 14.08
+    },
+    "europe": {
+      "x": 34.38,
+      "y": 31.91,
+      "px": [
+        261.3,
+        150
+      ]
+    }
+  },
+  "w3c": {
+    "name": "W3C, Wakefield MA, United States",
+    "state": "partner",
+    "lat": 42.51,
+    "lon": -71.05,
+    "institutions": [
+      "World Wide Web Consortium Inc (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 33.35,
+      "y": 19.97
+    },
+    "europe": {
+      "x": -92.43,
+      "y": 75.16,
+      "px": [
+        -702.5,
+        353.3
+      ]
+    }
+  },
+  "destelbergen": {
+    "name": "Destelbergen (Ghent)",
+    "state": "partner",
+    "lat": 51.06,
+    "lon": 3.8,
+    "institutions": [
+      "Internet Society Belgium vzw (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 50.84,
+      "y": 14.83
+    },
+    "europe": {
+      "x": 44.16,
+      "y": 38.2,
+      "px": [
+        335.6,
+        179.6
+      ]
+    }
+  },
+  "munich": {
+    "name": "Munich",
+    "state": "partner",
+    "lat": 48.11,
+    "lon": 11.6,
+    "institutions": [
+      "Nokia Solutions and Networks GmbH & Co KG"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 52.61,
+      "y": 16.55
+    },
+    "europe": {
+      "x": 58.39,
+      "y": 51.64,
+      "px": [
+        443.8,
+        242.7
+      ]
+    }
+  },
+  "cologne": {
+    "name": "Cologne",
+    "state": "partner",
+    "lat": 50.95,
+    "lon": 6.92,
+    "institutions": [
+      "DE-CIX Management GmbH"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 51.52,
+      "y": 14.89
+    },
+    "europe": {
+      "x": 49.85,
+      "y": 38.72,
+      "px": [
+        378.9,
+        182
+      ]
+    }
+  },
+  "cassola": {
+    "name": "Cassola (Vicenza)",
+    "state": "partner",
+    "lat": 45.74,
+    "lon": 11.8,
+    "institutions": [
+      "QASCOM SRL"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 52.7,
+      "y": 17.97
+    },
+    "europe": {
+      "x": 58.76,
+      "y": 61.88,
+      "px": [
+        446.6,
+        290.8
+      ]
+    }
+  },
+  "zagreb": {
+    "name": "Zagreb",
+    "state": "partner",
+    "lat": 45.8,
+    "lon": 15.97,
+    "institutions": [
+      "Centar Izvrsnosti MARBLE d.o.o.",
+      "AIR-RMLD (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 53.66,
+      "y": 17.93
+    },
+    "europe": {
+      "x": 66.37,
+      "y": 61.62,
+      "px": [
+        504.4,
+        289.6
+      ]
+    }
+  },
+  "utrecht": {
+    "name": "Utrecht",
+    "state": "partner",
+    "lat": 52.09,
+    "lon": 5.11,
+    "institutions": [
+      "VodafoneZiggo Group BV (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 51.11,
+      "y": 14.24
+    },
+    "europe": {
+      "x": 46.55,
+      "y": 33.31,
+      "px": [
+        353.8,
+        156.6
+      ]
+    }
+  },
+  "timisoara": {
+    "name": "Timișoara",
+    "state": "partner",
+    "lat": 45.75,
+    "lon": 21.23,
+    "institutions": [
+      "Lasting Software SRL (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 54.86,
+      "y": 17.96
+    },
+    "europe": {
+      "x": 75.97,
+      "y": 61.84,
+      "px": [
+        577.4,
+        290.6
+      ]
+    }
+  },
+  "athens": {
+    "name": "Athens",
+    "state": "partner",
+    "lat": 37.98,
+    "lon": 23.73,
+    "institutions": [
+      "MarineTraffic (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 55.72,
+      "y": 22.87
+    },
+    "europe": {
+      "x": 80.53,
+      "y": 92.68,
+      "px": [
+        612,
+        435.6
+      ]
+    }
+  },
+  "chelmsford": {
+    "name": "Chelmsford",
+    "state": "partner",
+    "lat": 51.72,
+    "lon": 0.49,
+    "institutions": [
+      "Pometry Ltd (RESILIOUS partner)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101311731",
+    "world": {
+      "x": 50.11,
+      "y": 14.45
+    },
+    "europe": {
+      "x": 38.12,
+      "y": 35.08,
+      "px": [
+        289.7,
+        164.9
+      ]
+    }
+  },
+  "dublin": {
+    "name": "Dublin",
+    "state": "partner",
+    "lat": 53.34,
+    "lon": -6.25,
+    "institutions": [
+      "Carr Communications Ltd"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 48.65,
+      "y": 13.55
+    },
+    "europe": {
+      "x": 25.82,
+      "y": 27.22,
+      "px": [
+        196.2,
+        127.9
+      ]
+    }
+  },
+  "gothenburg": {
+    "name": "Gothenburg",
+    "state": "partner",
+    "lat": 57.71,
+    "lon": 11.97,
+    "institutions": [
+      "Surgical Science Sweden AB"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 52.48,
+      "y": 11.21
+    },
+    "europe": {
+      "x": 59.07,
+      "y": 4.41,
+      "px": [
+        448.9,
+        20.7
+      ]
+    }
+  },
+  "rome": {
+    "name": "Rome",
+    "state": "partner",
+    "lat": 41.9,
+    "lon": 12.51,
+    "institutions": [
+      "Consiglio Nazionale delle Ricerche (CNR)"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 52.94,
+      "y": 20.35
+    },
+    "europe": {
+      "x": 60.05,
+      "y": 77.59,
+      "px": [
+        456.4,
+        364.7
+      ]
+    }
+  },
+  "turin": {
+    "name": "Turin",
+    "state": "partner",
+    "lat": 45.07,
+    "lon": 7.68,
+    "institutions": [
+      "Intesa Sanpaolo SpA"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 51.77,
+      "y": 18.38
+    },
+    "europe": {
+      "x": 51.24,
+      "y": 64.69,
+      "px": [
+        389.4,
+        304.1
+      ]
+    }
+  },
+  "novisad": {
+    "name": "Novi Sad",
+    "state": "partner",
+    "lat": 45.25,
+    "lon": 19.84,
+    "institutions": [
+      "Research and Development Institute for Artificial Intelligence of Serbia"
+    ],
+    "source": "https://cordis.europa.eu/project/id/101120763",
+    "world": {
+      "x": 54.56,
+      "y": 18.27
+    },
+    "europe": {
+      "x": 73.43,
+      "y": 63.94,
+      "px": [
+        558.1,
+        300.5
+      ]
+    }
+  },
+  "_europeFrameOnWorld": {
+    "left": 47.84,
+    "top": 10.8,
+    "width": 8.13,
+    "height": 13.38
+  },
+  "_projection": {
+    "name": "equalEarth",
+    "scale": 178.76624973870221,
+    "translate": [
+      500,
+      243.5
+    ],
+    "width": 1000,
+    "height": 487,
+    "note": "Percent = projected point / width or height * 100. Used to place partners that arrive at search time."
+  }
+}

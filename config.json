@@ -1,0 +1,88 @@
+{
+  "entry": "https://oc-unitn-node.github.io/unitn_networks",
+  "maxHops": 3,
+  "nodeTimeoutMs": 8000,
+  "nodes": [
+    {
+      "id": "unitn",
+      "kind": "university",
+      "origins": [
+        "https://oc-unitn-node.github.io"
+      ],
+      "place": "trento",
+      "short": "UniTrento",
+      "org": "University of Trento",
+      "network": "unitn_networks",
+      "officialDomains": [
+        "unitn.it"
+      ]
+    },
+    {
+      "id": "trento",
+      "origins": [
+        "https://oc-trento-node.github.io"
+      ],
+      "place": "trento",
+      "short": "Trento",
+      "org": "DISI lab",
+      "labelSide": "left",
+      "network": "trento_networks",
+      "labelDy": 7,
+      "officialDomains": [
+        "unitn.it"
+      ]
+    },
+    {
+      "id": "delft",
+      "origins": [
+        "https://oc-delft-node.github.io"
+      ],
+      "place": "delft",
+      "short": "Delft",
+      "org": "Lab node",
+      "labelSide": "right",
+      "network": "delft_networks",
+      "labelDy": -12,
+      "officialDomains": [
+        "tudelft.nl"
+      ]
+    },
+    {
+      "id": "rogue",
+      "origins": [
+        "https://oc-rogue-test.github.io"
+      ],
+      "place": null,
+      "short": "Global Elite Scholarships",
+      "org": "Test node with no address",
+      "marker": {
+        "europe": {
+          "x": 39.47,
+          "y": 12.77
+        }
+      }
+    }
+  ],
+  "europeLabels": [
+    "vienna",
+    "darmstadt",
+    "pisa",
+    "paris",
+    "madrid",
+    "belgrade",
+    "athens",
+    "gothenburg"
+  ],
+  "unknownNodeOffset": {
+    "x": -6,
+    "y": -18
+  },
+  "kitUrl": null,
+  "partnerSites": [
+    {
+      "origin": "https://deadline-desk-agent.pages.dev",
+      "label": "Deadline Desk",
+      "why": "Another challenge site, run by another team: open contests and hackathons. Compass's assistant asks it only about those."
+    }
+  ]
+}

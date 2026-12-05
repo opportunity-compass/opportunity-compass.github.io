@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "opportunity_compass",
+      "front_man": "compass_assistant",
+      "aliases": [
+        "opportunity_compass",
+        "compass_assistant"
+      ],
+      "url": "opportunity_compass"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

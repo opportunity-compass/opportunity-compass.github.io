@@ -1,0 +1,87 @@
+{
+  "brand": "Opportunity Compass",
+  "networks": [
+    {
+      "name": "opportunity_compass",
+      "front_man": "compass_assistant",
+      "hocon": "./opportunity_compass.network.json",
+      "description": "Ask about a research call that Opportunity Compass found: its published rules, deadline, documents and how to apply, with the source.",
+      "tags": [
+        "agentified-website",
+        "opportunity-compass"
+      ],
+      "sample_queries": [
+        "Which documents does DC01 ask for, and how long can the research statement be?",
+        "What does the mobility rule of DC09 say?",
+        "Which of the calls found are about Internet governance?",
+        "Are there PhD positions on satellite networks in labs that work with Trento?",
+        "What can a recent graduate still apply for at the University of Trento?",
+        "Are there data-science challenges I can still enter?",
+        "Can you apply to DC13 for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://oc-unitn-node.github.io",
+    "https://oc-trento-node.github.io",
+    "https://oc-delft-node.github.io",
+    "https://deadline-desk-agent.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [
+      "https://oc-rogue-test.github.io"
+    ],
+    "note": "The assistant asks only the nodes in allowed_peers, after the visitor agrees. Compass's own code also declines any node it did not reach in the visitor's search or that it blocked. Deadline Desk, another challenge site, is the one partner outside the crawl: it is asked only about contests and hackathons."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "opportunity_compass",
+    "front_man": "compass_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1F4FA3"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "opportunity_compass",
+        "front_man": "compass_assistant",
+        "aliases": [
+          "opportunity_compass",
+          "compass_assistant"
+        ],
+        "url": "opportunity_compass"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_found_calls",
+      "search_found_calls"
+    ]
+  }
+}

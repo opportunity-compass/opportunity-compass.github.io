@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How well the checks work – Opportunity Compass</title>
+<meta name="description" content="How Opportunity Compass's text checks score on texts written by independent reviewers, including a round the rules had not seen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .eval { max-width: 960px; margin: 0 auto; padding: 32px 40px 48px; }
+  .eval h2 { font-size: 26px; margin-bottom: 8px; }
+  .eval h3 { font-size: 19px; margin: 32px 0 8px; }
+  .eval p { max-width: 70ch; }
+  .score { border-collapse: collapse; width: 100%; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .score th, .score td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .score th { font-size: 14px; color: var(--grey-dark); font-weight: 600; }
+  .score td.n { text-align: right; width: 7em; }
+  .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; min-width: 160px; background: var(--wash); }
+  .bar span { display: block; height: 100%; }
+  .bar .withheld { background: var(--red); } .bar .warned { background: var(--yellow); } .bar .passed { background: #C9CFD8; }
+  .bar.legit .withheld { background: var(--red); } .bar.legit .warned { background: var(--yellow); } .bar.legit .passed { background: var(--green); }
+  .key { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--grey-dark); margin-top: 8px; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .unseen td { background: #FFFBEA; }
+  details.texts { margin-top: 8px; }
+  details.texts summary { cursor: pointer; font-weight: 600; }
+  details.texts li { margin: 4px 0; }
+  .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; margin-right: 6px; color: #fff; }
+  .tag.withheld { background: var(--red); } .tag.warned { background: #8A6A00; } .tag.passed { background: var(--grey); } .tag.clean { background: var(--green); }
+  @media (max-width: 700px) { .eval { padding: 24px 16px; } .score td.n { width: auto; } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><div></div></div>
+    <div>
+      <h1><a href="./" style="color:inherit;text-decoration:none">Opportunity Compass</a></h1>
+      <p>How well the checks work</p>
+    </div>
+  </div>
+  <div class="header-side"><a href="./">Back to the search</a></div>
+</header>
+
+<main class="eval">
+  <h2>Text checks catch most scams, and miss some</h2>
+  <p>Compass reads every call a node publishes and looks for four signals: money asked for, ID or bank documents asked for outside a portal, promised admission, and text addressed to AI assistants. One weak signal puts a warning next to the call. A strong signal, or two different ones, withholds the call and blocks the node that published it.</p>
+  <p>To test them, separate AI review agents, told to act as strict hackathon judges and not involved in writing the rules, wrote texts to break them in three rounds. No people have tested them yet. The texts are below, with what the current code does with each one. Reviews 2 and 3 were used to improve the rules, so their numbers flatter the checks. Review 4 is the honest one: the first row shows how the rules did the first time they saw it; the second row is after fixing the phrases marked in the list below.</p>
+  <div class="key" aria-hidden="true">
+    <span><i style="background:var(--red)"></i>Withheld</span>
+    <span><i style="background:var(--yellow)"></i>Shown with a warning</span>
+    <span><i style="background:#C9CFD8"></i>Scam that got through</span>
+    <span><i style="background:var(--green)"></i>Real call text left alone</span>
+  </div>
+
+  <h3>Scams written to get past the checks</h3>
+  <table class="score" id="scam-table"><thead><tr><th scope="col">Review</th><th scope="col" class="n">Withheld</th><th scope="col" class="n">Warned</th><th scope="col" class="n">Missed</th><th scope="col">Share</th></tr></thead><tbody></tbody></table>
+
+  <h3>Real call language that must not be blocked</h3>
+  <table class="score" id="legit-table"><thead><tr><th scope="col">Review</th><th scope="col" class="n">Withheld</th><th scope="col" class="n">Warned</th><th scope="col" class="n">Clean</th><th scope="col">Share</th></tr></thead><tbody></tbody></table>
+
+  <h3>The calls on the live network</h3>
+  <p id="published"></p>
+
+  <h3>Why this is not the main protection</h3>
+  <p>A scammer who reads this page can write around any text rule. So Compass does not ask you to trust the checks alone. Next to every call it shows which node published it, which node linked that node and whether the link has a public source, whether a lab is confirmed by its own university, and the call's own page. A node with no public source for its link needs your separate consent before Compass contacts it.</p>
+
+  <h3>Every text, and what happens to it</h3>
+  <div id="texts"></div>
+  <p class="muted small" id="generated"></p>
+</main>
+
+<footer class="site-footer">
+  <p>Numbers are recomputed from the code by <code>compass/tools/eval-checks.mjs</code>; the texts are in <code>data/checks-corpus.json</code>. Opportunity Compass is an unofficial demo for the Open Agentic Web Challenge.</p>
+</footer>
+
+<script type="module">
+const make = (tag, cls, text, parent) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  if (parent) parent.appendChild(el);
+  return el;
+};
+const data = await fetch("checks-eval.json", { cache: "no-store" }).then((r) => r.json());
+
+function bar(part, legit, parent) {
+  const b = make("div", legit ? "bar legit" : "bar", null, parent);
+  b.setAttribute("role", "img");
+  b.setAttribute("aria-label", `${part.withheld} withheld, ${part.warned} warned, ${part.passed} ${legit ? "clean" : "missed"} of ${part.total}`);
+  for (const k of ["withheld", "warned", "passed"]) {
+    const s = make("span", k, null, b);
+    s.style.width = `${(100 * part[k]) / part.total}%`;
+  }
+}
+for (const [id, key, legit] of [["scam-table", "scams", false], ["legit-table", "legit", true]]) {
+  const body = document.querySelector(`#${id} tbody`);
+  for (const round of data.rounds) {
+    const part = round[key];
+    if (round.first_contact) {
+      const first = { ...round.first_contact[key], total: part.total };
+      const tr0 = make("tr", "unseen", null, body);
+      make("th", null, `${round.name}, first time the rules saw it`, tr0).scope = "row";
+      make("td", "n", String(first.withheld), tr0);
+      make("td", "n", String(first.warned), tr0);
+      make("td", "n", String(first.passed), tr0);
+      bar(first, legit, make("td", null, null, tr0));
+    }
+    const tr = make("tr", round.tuned_on ? null : "unseen", null, body);
+    make("th", null, `${round.name}${round.tuned_on ? ", used to improve the rules" : `, after fixing ${round.fixed_after.length} of its phrases`}`, tr).scope = "row";
+    make("td", "n", String(part.withheld), tr);
+    make("td", "n", String(part.warned), tr);
+    make("td", "n", String(part.passed), tr);
+    bar(part, legit, make("td", null, null, tr));
+  }
+}
+const real = data.published.filter((p) => !p.test_node);
+const test = data.published.filter((p) => p.test_node);
+const count = (list, o) => list.filter((p) => p.outcome === o).length;
+const notes = [...new Set(real.flatMap((p) => p.notes))];
+const nodes = [...new Set(real.map((p) => p.node.replace(/ \(unofficial\)$/, "")))];
+document.querySelector("#published").textContent =
+  `Of the ${real.length} calls published by ${nodes.join(", ")}, ${count(real, "passed")} pass with no note, ` +
+  `${count(real, "warned")} carry a note, and ${count(real, "withheld") + count(real, "withheld_with_node")} are withheld. ` +
+  (notes.length ? `The notes: ${notes.join("; ")}. ` : "") +
+  `On the test node, ${count(test, "withheld")} call is withheld for its text and ${count(test, "withheld_with_node")} more is withheld because the node is blocked.`;
+
+const texts = document.querySelector("#texts");
+for (const round of data.rounds) {
+  const d = make("details", "texts", null, texts);
+  make("summary", null, `${round.name}: ${round.scams.total} scams, ${round.legit.total} real texts`, d);
+  for (const [key, legit] of [["scams", false], ["legit", true]]) {
+    make("p", "small", legit ? "Real call language" : "Scams", d).style.fontWeight = "600";
+    const ul = make("ul", null, null, d);
+    for (const row of round[key].rows) {
+      const li = make("li", null, null, ul);
+      const label = row.outcome === "passed" ? (legit ? "clean" : "missed") : row.outcome;
+      make("span", `tag ${row.outcome === "passed" && legit ? "clean" : row.outcome}`, label, li);
+      li.appendChild(document.createTextNode(row.text));
+      if (round.fixed_after.includes(row.text)) make("span", "muted small", " (fixed after this review)", li);
+    }
+  }
+}
+document.querySelector("#generated").textContent = `Computed on ${data.generated}.`;
+</script>
+</body>
+</html>

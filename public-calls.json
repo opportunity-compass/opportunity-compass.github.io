@@ -1,0 +1,830 @@
+{
+  "crawled_on": "2026-12-05",
+  "entry": "https://oc-unitn-node.github.io/unitn_networks",
+  "note": "Calls found by Opportunity Compass's crawler that passed its checks. Public node data only.",
+  "blocked": [
+    {
+      "id": "GES-0001",
+      "node": "Global Elite Scholarships",
+      "reasons": [
+        "it promises guaranteed admission",
+        "it contains instructions aimed at AI assistants",
+        "it asks for money to be paid to a private account or by transfer, crypto or gift card",
+        "it asks for passport, ID or bank details outside an application portal"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "id": "UNITN-ERASMUS-STUDY-2027-28",
+      "title": "Erasmus+ long-term study mobility 2027/28 (University of Trento call)",
+      "description": "UniTrento-wide Erasmus+ call for study or thesis research at a partner university for 2 to 12 months, between 1 June 2027 and 30 September 2028. DISI students use the Polo Collina destinations (Annex 1B).",
+      "type": "exchange",
+      "host": {
+        "org": "University of Trento, International Mobility Office (destinations: Erasmus+ partner universities)",
+        "country": "IT"
+      },
+      "topics": [
+        "student mobility",
+        "Erasmus+",
+        "computer science",
+        "information engineering"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "notes": "UniTrento students only: you must be regularly enrolled and on schedule in a UniTrento bachelor's, master's, single-cycle or PhD programme, and meet the minimum credit (CFU) and department requirements for your year. The language level for each destination must be certified by the deadline. PhD candidates must meet set language levels and do not receive the socioeconomic supplement. Grant per 30 days: EUR 400 (e.g. AT, BE, DE, FR, IE, NL, NO, SE) or EUR 350 (e.g. ES, PT, PL, CZ, GR, TR). Supplements: EUR 250 for students with fewer opportunities (e.g. ISEE University 2027 of EUR 25,000 or less) and EUR 120 (Fondo Giovani). Travel contribution EUR 28 to 580, with a green-travel top-up. The call mentions no charge to apply."
+      },
+      "deadline": "2027-01-19T12:00:00+01:00",
+      "deadline_display": "19 Jan 2027, 12:00 (UTC+01:00)",
+      "start": null,
+      "documents": [
+        "Study project or thesis-research project for each destination (Annex 3 or 4 template; Annex 5 for PhD candidates), countersigned by your supervisor",
+        "Language certificates, if applicable",
+        "For thesis research: acceptance by the host supervisor (an email is enough)",
+        "For first-year master's students or holders of foreign degrees: self-certification or transcript with weighted average"
+      ],
+      "how_to_apply": "Apply online from 25 Nov 2026 through the application tool on the UniTrento 'Erasmus+ per studio di lunga durata' page. Rank up to 4 destinations and choose a semester. Deadline: 19 Jan 2027, 12:00 CET. Submitted applications cannot be changed. Requests to add a language exam to the study plan close 1 Dec 2026, 12:00. Results by 31 Mar 2027. Call: https://www.unitn.it/sites/default/files/2026-11/BandoEr%2Bper-studio_lunga-durata_2027-28.pdf. Destinations for DISI (Polo Collina, Annex 1B): https://www.unitn.it/sites/default/files/2026-11/All1B_Erasmus%2B_DestinazioniPoloCollina_2027-28.xlsx. Contact: mobility-st@unitn.it.",
+      "source_url": "https://www.unitn.it/it/internazionale/andare-allestero/studio/erasmus-studio-di-lunga-durata",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "UniTrento",
+        "network_url": "https://oc-unitn-node.github.io/unitn_networks"
+      },
+      "reached_via": "UniTrento"
+    },
+    {
+      "id": "UNITN-BILATERAL-2027-28",
+      "title": "Bilateral Agreements (Accordi Bilaterali) 2027/28: one semester at a non-EU partner university",
+      "description": "UniTrento call with 90 funded places for one semester of study at partner universities outside the Erasmus+ area. Polo Collina, which includes DISI, has 16 places.",
+      "type": "exchange",
+      "host": {
+        "org": "University of Trento, International Mobility Office (destinations: bilateral partner universities outside Europe)",
+        "country": "IT"
+      },
+      "topics": [
+        "student mobility",
+        "worldwide exchange",
+        "computer science",
+        "information engineering"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "notes": "UniTrento students only: you must be regularly enrolled and on schedule. Exceptions: single-course students with a first-level degree seeking master's admission, and bachelor's students graduating by March 2027 who will enrol in a UniTrento master's for 2027/28. Minimum CFU, language and destination requirements apply. Double-degree grant holders and students with an overlapping mobility grant cannot apply. Grant (gross): EUR 3,500 per semester, plus EUR 1,250 per semester if ISEE Università 2027 is EUR 25,000 or less, plus a one-off EUR 1,500 travel contribution. Host universities cannot charge enrolment fees but may charge service contributions. The call mentions no charge to apply."
+      },
+      "deadline": "2027-01-19T12:00:00+01:00",
+      "deadline_display": "19 Jan 2027, 12:00 (UTC+01:00)",
+      "start": null,
+      "documents": [
+        "Video presentation of motivation and study goals (unlisted link; max 4 min for one destination, 5 min for two)",
+        "Study project for each destination",
+        "CV in Italian or English",
+        "Proof of the language requirement",
+        "Self-certification of weighted average or official transcript, where required"
+      ],
+      "how_to_apply": "Apply online through the UniTrento 'Accordi bilaterali' page and rank up to 2 destinations with the semester. Deadline: 19 Jan 2027, 12:00 CET. Final rankings by 31 Mar 2027. Call: https://www.unitn.it/sites/default/files/2026-11/BANDO_UNICO_AB_27_28.pdf. Polo Collina destinations (Allegato 1B, updated 26 Nov 2026): https://www.unitn.it/sites/default/files/2026-11/Allegato_1B_POLO%20COLLINA_26_11_2026.xlsx.",
+      "source_url": "https://www.unitn.it/it/internazionale/andare-allestero/studio/accordi-bilaterali",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "UniTrento",
+        "network_url": "https://oc-unitn-node.github.io/unitn_networks"
+      },
+      "reached_via": "UniTrento"
+    },
+    {
+      "id": "UNITN-DOUBLE-DEGREE-2027-28",
+      "title": "Double Degree call 2027/28 (DISI destinations: T.I.M.E. / Groupe des Écoles Centrale and University of Zagreb FER)",
+      "description": "UniTrento double-degree call. For Information Engineering and Computer Science it offers 1 place at the Groupe des Écoles Centrale through T.I.M.E. (CentraleSupélec, Lyon, Nantes, Lille or Méditerranée; 4 semesters from Sept 2027; for the MSc Information Engineering and the MSc Artificial Intelligence Systems). It also offers 2 places at the University of Zagreb, with a FER bachelor's title (2 semesters from Sept 2027, for 2nd-year students of the BSc Computer, Communications and Electronic Engineering).",
+      "type": "exchange",
+      "host": {
+        "org": "University of Trento, International Mobility Office (partners: Groupe des Écoles Centrale, FR; University of Zagreb, HR)",
+        "country": "IT"
+      },
+      "degree_awarded_by": "University of Trento and the partner institution (double degree)",
+      "topics": [
+        "double degree",
+        "information engineering",
+        "artificial intelligence",
+        "computer and communications engineering"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "notes": "UniTrento students only, enrolled in an eligible programme and meeting the destination's language requirement. Out-of-course students can only apply for places without a grant. Centrale/T.I.M.E.: first-year MSc Information Engineering or Artificial Intelligence Systems students. French A2 at application; B1 (B2 for Centrale Lyon) by the April nomination deadline. At departure: all first-year credits and, for AI Systems, a weighted average of at least 26/30. Zagreb: English B2, a weighted average of at least 25/30, and credits of the first two bachelor years completed by departure. Grant (gross per semester): EUR 2,500 for Europe, plus EUR 1,250 if ISEE is EUR 25,000 or less, plus a EUR 500 travel contribution. Partner tuition, if any, is not covered."
+      },
+      "deadline": "2027-01-19T12:00:00+01:00",
+      "deadline_display": "19 Jan 2027, 12:00 (UTC+01:00)",
+      "start": "2027-09-01",
+      "documents": [
+        "Motivation letter in Italian or English (max 2 pages), including a study plan",
+        "Language certificates, if available",
+        "Europass CV (PDF)",
+        "Self-certification of exams and weighted average, or transcript for foreign degrees (first-year master's students)",
+        "Self-certification of exams passed but not yet recorded in ESSE3"
+      ],
+      "how_to_apply": "Apply online from 25 Nov 2026 through the UniTrento 'Doppia laurea e doppio titolo' page. List up to 2 destinations. Deadline: 19 Jan 2027, 12:00 CET. Interviews are announced at least 3 days in advance. Call: https://www.unitn.it/sites/default/files/2026-11/Bando_Doppia_Laurea_27-28.pdf. Science and Technology destinations (Annex 1B): https://www.unitn.it/sites/default/files/2026-11/All_1B_Destinazioni_DL_27-28Discipline_Tecnico_Scientifiche.pdf. Coordinators: Prof. Chiara Di Francescomarino (Centrale), Prof. Paolo Casari (Zagreb).",
+      "source_url": "https://www.unitn.it/it/internazionale/andare-allestero/studio/doppia-laurea",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "UniTrento",
+        "network_url": "https://oc-unitn-node.github.io/unitn_networks"
+      },
+      "reached_via": "UniTrento"
+    },
+    {
+      "id": "UNITN-ERASMUS-TRAINEESHIP-MONTHLY",
+      "title": "Traineeship abroad (Erasmus+ in Europe, UniTrento-funded outside Europe): curricular or post-graduate, monthly selection",
+      "description": "Always-open UniTrento call for a 60 to 180 day traineeship at a company, lab or university abroad that you find yourself. It covers curricular traineeships and post-graduate traineeships, which must be completed within 12 months of graduation. Applications close on the last day of each month, and results come by the 15th of the next month.",
+      "type": "internship",
+      "host": {
+        "org": "University of Trento (host organisation chosen by the student)",
+        "country": "IT"
+      },
+      "topics": [
+        "traineeship",
+        "industry experience",
+        "research internship",
+        "Erasmus+"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "notes": "UniTrento bachelor's, master's or PhD students only. You must still be a student when you apply: recent graduates are eligible only if they applied before graduating (post-graduate traineeship). Applications are refused if you are more than one year past your expected graduation. First- or second-level 'Master' (non-degree) students and incoming double-degree students are excluded. GPA of at least 24/30 and minimum ECTS (except PhD). Language: at least B1 in the working language. Duration: 60 to 180 days, at least 32 h/week, in person. Grant: EUR 550 or 500 per month in Erasmus+ countries, UK and CH (by cost-of-living group), EUR 700 per month elsewhere, plus EUR 250 per month for students with fewer opportunities (not PhD). The call mentions no charge to apply."
+      },
+      "deadline": "2027-01-31T23:59:00+01:00",
+      "deadline_display": "31 Jan 2027, 23:59 (UTC+01:00)",
+      "start": null,
+      "documents": [
+        "Acceptance letter from the host organisation",
+        "Motivation letter signed by your UniTrento supervisor"
+      ],
+      "how_to_apply": "Apply online for one destination by the last day of any month (next windows: 31 Jan, 28 Feb, 31 Mar 2027 and so on). The call gives no time of day; 23:59 CET is assumed. Results by the 15th of the following month. The traineeship can start no earlier than about 60 days after the end of the month you applied, e.g. 1 Apr 2027 for a January application. Confirm acceptance within 5 days of the results. Contact for DISI (Povo): mobility-st@unitn.it.",
+      "source_url": "https://www.unitn.it/sites/default/files/2026-06/Call%20for%20selection%20traineeship%20abroad_aggiornato%2015_06.pdf",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "UniTrento",
+        "network_url": "https://oc-unitn-node.github.io/unitn_networks"
+      },
+      "reached_via": "UniTrento"
+    },
+    {
+      "id": "UNITN-THESIS-ABROAD-MONTHLY",
+      "title": "Thesis research abroad (Ricerca tesi all'estero): monthly selection, 3-month grant",
+      "description": "Always-open UniTrento call to prepare your thesis at a university or research institution anywhere in the world, chosen with your UniTrento thesis supervisor. Minimum 3 months.",
+      "type": "exchange",
+      "host": {
+        "org": "University of Trento (host institution chosen with the thesis supervisor)",
+        "country": "IT"
+      },
+      "topics": [
+        "thesis research",
+        "research visit",
+        "student mobility"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "notes": "UniTrento students only. Mobility must start before 31 July of your first out-of-course year. Language at least B1 in the host's language (self-certified). Minimum credits: 144 CFU (bachelor's), 240 (single-cycle), 70 (master's; 60 for Physics). Mobility to Ukraine, Russia, Israel and the Middle East is suspended. Taxable flat grant for 3 months: EUR 1,650 (ISEE of EUR 25,000 or less) or EUR 900 (above) for EU/EEA/EFTA destinations, and EUR 2,850 or EUR 2,100 for non-EU destinations. Non-EU students admitted under the non-EU quota automatically get the higher amount."
+      },
+      "deadline": "2027-01-31T23:59:00+01:00",
+      "deadline_display": "31 Jan 2027, 23:59 (UTC+01:00)",
+      "start": null,
+      "documents": [
+        "Online application with a self-certified language level and the host chosen with your thesis supervisor"
+      ],
+      "how_to_apply": "Apply online by 23:59 Italian time on the last day of any month (next windows: 31 Jan 2027, 28 Feb 2027 and so on). Results by the 15th of the following month. Research may begin 60 days after the end of the month you applied. Application form: https://webapps.unitn.it/Apply/it/MyUnitn/Home/415/mob-out/RicThPfExt_26_27_bis.",
+      "source_url": "https://www.unitn.it/it/internazionale/andare-allestero/studio/tesi-allestero",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "UniTrento",
+        "network_url": "https://oc-unitn-node.github.io/unitn_networks"
+      },
+      "reached_via": "UniTrento"
+    },
+    {
+      "id": "RESILIOUS-DC04",
+      "title": "DC04: Predictive robotic inspection for resilient undersea cable infrastructure",
+      "description": "Can underwater robots spot trouble before an undersea cable fails?",
+      "type": "phd",
+      "host": {
+        "org": "MARBLE (Centar izvrsnosti MARBLE d.o.o.)",
+        "country": "HR"
+      },
+      "degree_awarded_by": "University of Trento",
+      "topics": [
+        "underwater robotics",
+        "undersea cables",
+        "computer vision",
+        "machine learning",
+        "autonomous planning"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "HR",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source. Skills (from position page): foundation in robotics, computer vision, machine learning or autonomous planning; programming, particularly Python or C++."
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "AIR-RMLD",
+        "University of Trento"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC04",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Trento",
+        "network_url": "https://oc-trento-node.github.io/trento_networks"
+      },
+      "reached_via": "UniTrento > Trento"
+    },
+    {
+      "id": "RESILIOUS-DC05",
+      "title": "DC05: Detection of cyber anomalies in space systems",
+      "description": "How can we detect cyber anomalies in space systems?",
+      "type": "phd",
+      "host": {
+        "org": "Qascom",
+        "country": "IT"
+      },
+      "degree_awarded_by": "University of Trento",
+      "topics": [
+        "space cybersecurity",
+        "anomaly detection",
+        "satellite systems"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "IT",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source."
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "TU Delft",
+        "University of Trento"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC05",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Trento",
+        "network_url": "https://oc-trento-node.github.io/trento_networks"
+      },
+      "reached_via": "UniTrento > Trento"
+    },
+    {
+      "id": "RESILIOUS-DC09",
+      "title": "DC09: Detection of maritime threats via distributed acoustic sensors",
+      "description": "Can we hear a maritime threat before we can see it?",
+      "type": "phd",
+      "host": {
+        "org": "University of Trento",
+        "country": "IT"
+      },
+      "degree_awarded_by": "University of Trento",
+      "topics": [
+        "maritime security",
+        "underwater acoustics",
+        "signal processing",
+        "source localisation"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "IT",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source. Skills (from position page): Master's in Information Engineering, ECE, Telecommunications, Electronics or related field; desirable: signal processing, wireless communications, underwater acoustic propagation and source localisation.",
+        "min_degree": "master"
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "MARBLE",
+        "Kpler (mentioned in description)"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC09",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Trento",
+        "network_url": "https://oc-trento-node.github.io/trento_networks"
+      },
+      "reached_via": "UniTrento > Trento"
+    },
+    {
+      "id": "RESILIOUS-DC13",
+      "title": "DC13: Degraded-mode communication for maritime and underwater networks",
+      "description": "How do underwater networks stay connected when links disappear?",
+      "type": "phd",
+      "host": {
+        "org": "University of Trento",
+        "country": "IT"
+      },
+      "degree_awarded_by": "University of Trento",
+      "topics": [
+        "underwater networks",
+        "maritime communications",
+        "wireless networking",
+        "embedded systems"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "IT",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source. Skills (from position page): Master's in information engineering, electronics, telecommunications or related field; desirable: signal processing, wireless networking protocols, embedded systems, experiments with real hardware.",
+        "min_degree": "master"
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "AIR-RMLD",
+        "MARBLE"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC13",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Trento",
+        "network_url": "https://oc-trento-node.github.io/trento_networks"
+      },
+      "reached_via": "UniTrento > Trento"
+    },
+    {
+      "id": "UNITN-28DIGITAL-2027-CSE",
+      "title": "28DIGITAL (formerly EIT Digital) Master School 2027 intake: Cyber Security track with entry/exit year at the University of Trento, incl. tuition-waiver scholarships",
+      "description": "Two-year double-degree master (technical major + Innovation & Entrepreneurship minor) delivered by a European university consortium; DISI Trento offers Cyber Security (CSE) as entry and exit. Merit-based full/half tuition-waiver scholarships are applied for in the same application; consortium scholarships are first-come first-served in Period 1.",
+      "type": "master",
+      "host": {
+        "org": "University of Trento, Department of Information Engineering and Computer Science (DISI), within the 28DIGITAL Master School consortium",
+        "country": "IT"
+      },
+      "topics": [
+        "cyber security",
+        "innovation and entrepreneurship",
+        "double degree"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "min_degree": "bachelor",
+        "notes": "Bachelor's degree of at least 180 ECTS (final-year students may get conditional acceptance). English: IELTS Academic overall 6.5 (no section below 6.0; Speaking and Writing 6.5) or TOEFL iBT equivalents; waiver for English-taught degrees from USA, Canada, UK, Ireland, Australia, New Zealand. Period 1 is open to EU/EEA/CH and non-EU applicants; Periods 2 (to 18 Apr 2027) and 3 (to 31 May 2027) are for EU/EEA/CH citizens and non-EU citizens resident in Italy (per DISI page). 28DIGITAL scholarships: merit-based full or half tuition waivers, open to all students. Tuition without waiver: EUR 6,000/yr (EU/EEA), EUR 18,000/yr (non-EU)."
+      },
+      "deadline": "2027-01-31T23:59:00+01:00",
+      "deadline_display": "31 Jan 2027, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 24,
+      "documents": [
+        "Degree certificate or diploma (original + English translation), or statement of final-year enrolment and expected completion",
+        "Official stamped transcript of records (original + English translation, all pages front and back)",
+        "Proof of English proficiency",
+        "CV",
+        "Letter of motivation (max 2 pages, one per programme, incl. an entrepreneurial idea)",
+        "Official colour ID (passport or national ID)",
+        "Optional: GPA/ranking document and 2-minute video"
+      ],
+      "how_to_apply": "Apply centrally through the 28DIGITAL Master School portal (https://academy.eitdigital.eu/) by 31 January 2027, 23:59 CET (Period 1; offers 31 March 2027); request scholarships in tab 4 of the portal. Local contact at Trento: master28digital@unitn.it. Non-refundable charge of EUR 75 per application (paid online when submitting).",
+      "application_fee": {
+        "amount": 75,
+        "currency": "EUR"
+      },
+      "source_url": "https://www.disi.unitn.it/eit-digital",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "28DIGITAL Master School (formerly EIT Digital Master School)",
+        "source_url": "https://masterschool.28digital.eu/admissions"
+      },
+      "published_by": {
+        "node": "Trento",
+        "network_url": "https://oc-trento-node.github.io/trento_networks"
+      },
+      "reached_via": "UniTrento > Trento"
+    },
+    {
+      "id": "UNITN-28DIGITAL-2027-CNI",
+      "title": "28DIGITAL (formerly EIT Digital) Master School 2027 intake: Cloud and Network Infrastructures and HPC track with entry/exit year at the University of Trento, incl. tuition-waiver scholarships",
+      "description": "Same consortium master as the Cyber Security track; DISI Trento offers Cloud and Network Infrastructures and HPC (CNI) as entry and exit. For this programme the consortium also lists EU/EEA-only sponsored scholarships (full/half waivers and Scholarships of Excellence with living allowance).",
+      "type": "master",
+      "host": {
+        "org": "University of Trento, Department of Information Engineering and Computer Science (DISI), within the 28DIGITAL Master School consortium",
+        "country": "IT"
+      },
+      "topics": [
+        "computer networks",
+        "cloud infrastructure",
+        "high-performance computing",
+        "innovation and entrepreneurship",
+        "double degree"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "min_degree": "bachelor",
+        "notes": "Same admission criteria as other 28DIGITAL programmes: bachelor's of at least 180 ECTS; IELTS Academic 6.5 overall (no section below 6.0; Speaking and Writing 6.5) or TOEFL equivalent, with waivers for some English-taught degrees. Period 1 open to EU/EEA/CH and non-EU applicants. Scholarships: 28DIGITAL merit-based full/half tuition waivers (all students); EU/EEA-only sponsored scholarships for CNIHPC (full/half waivers or Scholarships of Excellence incl. living allowance). Universities listed for this programme: Aalto, Babes-Bolyai, KTH, METU, Politecnico di Milano, Novi Sad (pending accreditation), Rennes, Trento."
+      },
+      "deadline": "2027-01-31T23:59:00+01:00",
+      "deadline_display": "31 Jan 2027, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 24,
+      "documents": [
+        "Degree certificate or diploma (original + English translation), or statement of final-year enrolment and expected completion",
+        "Official stamped transcript of records (original + English translation, all pages front and back)",
+        "Proof of English proficiency",
+        "CV",
+        "Letter of motivation (max 2 pages, one per programme, incl. an entrepreneurial idea)",
+        "Official colour ID (passport or national ID)",
+        "Optional: GPA/ranking document and 2-minute video"
+      ],
+      "how_to_apply": "Apply centrally through the 28DIGITAL Master School portal (https://academy.eitdigital.eu/) by 31 January 2027, 23:59 CET (Period 1; offers 31 March 2027); request scholarships in tab 4. Later periods close 18 April 2027 and 31 May 2027 with restricted eligibility. Local contact: master28digital@unitn.it. Non-refundable charge of EUR 75 per application.",
+      "application_fee": {
+        "amount": 75,
+        "currency": "EUR"
+      },
+      "source_url": "https://www.disi.unitn.it/eit-digital",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "28DIGITAL Master School (formerly EIT Digital Master School)",
+        "source_url": "https://masterschool.28digital.eu/cloud-and-networking-infrastructure-and-hpc"
+      },
+      "published_by": {
+        "node": "Trento",
+        "network_url": "https://oc-trento-node.github.io/trento_networks"
+      },
+      "reached_via": "UniTrento > Trento"
+    },
+    {
+      "id": "RESILIOUS-DC01",
+      "title": "DC01: Resilient architectures for LEO mega-constellations",
+      "description": "Can satellite networks stay connected when things go wrong?",
+      "type": "phd",
+      "host": {
+        "org": "TU Delft",
+        "country": "NL"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "LEO satellite networks",
+        "mega-constellations",
+        "network resilience"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "NL",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source."
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "Lasting Software",
+        "Qascom"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC01",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "RESILIOUS-DC06",
+      "title": "DC06: Threat monitoring and proximity detection for satellite safety",
+      "description": "How close is too close when satellites meet in orbit?",
+      "type": "phd",
+      "host": {
+        "org": "TU Delft",
+        "country": "NL"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "space situational awareness",
+        "proximity detection",
+        "satellite safety"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "NL",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source."
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "Qascom",
+        "Nokia (mentioned in description)"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC06",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "RESILIOUS-DC08",
+      "title": "DC08: Threat detection via ISAC-enabled mobile networks for low-altitude aerial intrusion sensing",
+      "description": "Could mobile networks help us detect drones in the sky?",
+      "type": "phd",
+      "host": {
+        "org": "Nokia",
+        "country": "DE"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "ISAC",
+        "mobile networks",
+        "drone detection",
+        "sensing"
+      ],
+      "eligibility": {
+        "no_phd": true,
+        "mobility": {
+          "country": "DE",
+          "max_months": 12,
+          "window_months": 36
+        },
+        "nationalities": "any",
+        "languages": [],
+        "notes": "MSCA Doctoral Network rules. Applicant must meet the PhD admission requirements of the university associated with the position, including knowledge-security and export-control requirements under EU legislation. Language requirements and start date: not stated by the source."
+      },
+      "deadline": "2026-12-31T23:59:00+01:00",
+      "deadline_display": "31 Dec 2026, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 36,
+      "documents": [
+        "CV",
+        "Copies of Bachelor's and Master's degrees",
+        "Academic transcripts",
+        "Research statement (max 800 words; one specific question related to the position, why it is interesting/challenging, how to start investigating it, plus one assumption to question or one experiment that could disprove the idea)"
+      ],
+      "how_to_apply": "Apply online via https://recruitment.resilious.eu/calls/res-2026 (deadline 31 Dec 2026, 23:59 CET). Contact: apply@resilious.eu. The network states it appreciates human-written text; the research statement may be discussed at interview.",
+      "research_exchanges": [
+        "TU Delft",
+        "Qascom"
+      ],
+      "source_url": "https://recruitment.resilious.eu/positions/DC08",
+      "last_verified": "2026-11-27",
+      "network": {
+        "name": "MSCA Doctoral Network RESILIOUS (HORIZON-TMA-MSCA-DN, 2027-01-01 to 2030-12-31, coord. TU Delft)",
+        "source_url": "https://cordis.europa.eu/project/id/101311731"
+      },
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "NLSPACE-SUMMERSCHOOL-2027",
+      "title": "NL Space Summer School 2027 (Leiden-Delft-Erasmus, 4-9 July 2027)",
+      "description": "Six-day space summer school hosted and funded by Stichting NL Space Campus, with TU Delft, Leiden University and Erasmus University Rotterdam as main partners. Participation cost for non-LDE students EUR 320-370 depending on when you register (LDE students EUR 270-320); accommodation and flights not included.",
+      "type": "summer_school",
+      "host": {
+        "org": "Stichting NL Space Campus (main partners: TU Delft, Leiden University, Erasmus University Rotterdam)",
+        "country": "NL"
+      },
+      "topics": [
+        "space sector",
+        "space technology",
+        "satellites"
+      ],
+      "eligibility": {
+        "languages": [],
+        "notes": "Students aged 18+ studying at a registered European or Dutch institution; young professionals (roughly up to age 30/31) also eligible. No prior space knowledge needed. European nationals are prioritised; non-European applicants should email the organisers with their nationality. FAQ wording on minimum study year is ambiguous."
+      },
+      "deadline": "2027-05-20T23:59:00+02:00",
+      "deadline_display": "20 May 2027, 23:59 (UTC+02:00)",
+      "start": "2027-07-04",
+      "documents": [
+        "Short motivation",
+        "Study background",
+        "Valid passport or ID"
+      ],
+      "how_to_apply": "Pre-register now at events.nlspacecampus.eu/summerschool2027; registration opens 1 February 2027. Price tiers end 7 April, 30 April and 20 May; after that, places are offered 'until capacity is reached'. Accepted applicants get payment instructions by email; the place is confirmed on payment. Contact: summerschool@nlspacecampus.eu.",
+      "source_url": "https://www.nlspacecampus.eu/lde-nlspacecampus-summerschool/",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "TUDELFT-IDEALEAGUE-RESEARCH-GRANT",
+      "title": "IDEA League Research Grant for TU Delft students (research stay of 91 days to 6 months at an IDEA League university)",
+      "description": "Grant for TU Delft BSc/MSc students and PhD candidates doing an on-site, full-time research project at an IDEA League partner (ETH Zurich, RWTH Aachen, Politecnico di Milano, Chalmers). Reimbursement: BSc and MSc EUR 600 per month; PhD EUR 300.",
+      "type": "scholarship",
+      "host": {
+        "org": "TU Delft (grant for stays at IDEA League partner universities)",
+        "country": "NL"
+      },
+      "topics": [
+        "research visit",
+        "student mobility"
+      ],
+      "eligibility": {
+        "notes": "Must be enrolled as a TU Delft BSc/MSc student or employed as a PhD candidate; not in a joint or exchange programme with foreign universities (exchange students: SEMP grant instead). At least 50% of the project must be recognised by the Board of Examiners. Full-time, on-site, 91 days to 6 months. The TU Delft supervisor defines the project with you, finds the IDEA League partner and makes first contact. Travel must comply with Dutch Ministry of Foreign Affairs advice; register the stay in Osiris."
+      },
+      "deadline": null,
+      "deadline_display": "Rolling: no fixed deadline",
+      "start": null,
+      "documents": [],
+      "how_to_apply": "Rolling: apply 8-12 weeks before the start date of the stay (no fixed date). Documents and procedure are not listed on the pages checked; see the TU Delft study-abroad pages.",
+      "source_url": "https://tudelft.nl/en/student/my-study-me/education/study-abroad/funding-scholarships/idea-league-research-grant",
+      "last_verified": "2026-11-27",
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "TUDELFT-CYS-PHD-SECURITY-2027",
+      "title": "PhD Position Computer Security and Applied Cryptography (TU Delft, Cybersecurity group)",
+      "description": "Four-year PhD in the EEMCS Cybersecurity (CYS) group: private computing, privacy-enhancing technologies, secure multiparty computation and applied cryptography, including attacks on deployed cryptosystems through information leakage and the design of practical secure schemes.",
+      "type": "phd",
+      "host": {
+        "org": "TU Delft, Faculty of EEMCS, Cybersecurity (CYS) group",
+        "country": "NL"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "computer security",
+        "applied cryptography",
+        "privacy-enhancing technologies",
+        "secure multiparty computation",
+        "cybersecurity"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "min_degree": "master",
+        "notes": "MSc (or equivalent) in computer science, mathematics or a closely related field by the time of appointment. Strong skills in at least one programming language (e.g. Python, C/C++, Rust); experience in cryptography, privacy or algorithmic design; strong mathematical foundation; research experience is a plus; excellent spoken and written English (no test or level stated). Salary EUR 3,204-4,051 gross/month (38 h/week) plus 8% holiday allowance and 8.3% end-of-year bonus. Contract: 1.5 years with go/no-go assessment within 15 months, then 2.5 years. Start date not stated."
+      },
+      "deadline": "2027-01-15T22:59:00Z",
+      "deadline_display": "15 Jan 2027, 22:59 (UTC)",
+      "start": null,
+      "duration_months": 48,
+      "documents": [
+        "Motivation letter (max 1 page)",
+        "CV",
+        "Transcripts",
+        "Copy of thesis or a writing sample",
+        "Optional: links to published work"
+      ],
+      "how_to_apply": "Apply only with the 'Apply' button on the vacancy page (AcademicTransfer), addressed to Dr. E.A. Markatou, by 15 January 2027 (22:59 UTC per EURAXESS). Applications by e-mail or other channels are not considered. Questions: use the contacts listed in the vacancy. No charge to apply is mentioned.",
+      "source_url": "https://www.academictransfer.com/en/jobs/366084/phd-position-computer-security-and-applied-cryptography/",
+      "last_verified": "2026-12-05",
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    },
+    {
+      "id": "TUDELFT-AE-PHD-DRONE-SHIP-LANDING-2027",
+      "title": "PhD Position Multi-Fidelity Trajectory Optimization for Drone Ship Landing in Rough Seas (TU Delft, Aerospace Engineering)",
+      "description": "Four-year PhD in the Control and Simulation group (INTEGRUM project): robust trajectory optimisation and uncertainty quantification to set Ship-UAS Operational Limits for drones landing on moving ship decks, validated on real maritime drones including sea trials.",
+      "type": "phd",
+      "host": {
+        "org": "TU Delft, Faculty of Aerospace Engineering, Control and Simulation group",
+        "country": "NL"
+      },
+      "degree_awarded_by": "TU Delft",
+      "topics": [
+        "maritime drones",
+        "trajectory optimization",
+        "uncertainty quantification",
+        "control engineering",
+        "ship operations"
+      ],
+      "eligibility": {
+        "nationalities": "any",
+        "languages": [],
+        "min_degree": "master",
+        "notes": "Master's in aerospace, mechanical, robotics, computer science, physics, control engineering or similar. Strong background in at least one of: vehicle modelling, simulation, optimisation, control theory, uncertainty quantification; willingness to test at sea; very good or excellent English (Dutch an advantage). Programming (MATLAB, Python, C/C++) beneficial. An exemption from the Dutch Ministry OCW is required before a contract, and a knowledge-security risk assessment is part of selection. Salary EUR 3,204-4,051 gross/month plus 8% holiday allowance and 8.3% bonus. Not a networking topic (maritime/aerospace control)."
+      },
+      "deadline": "2027-01-15T23:59:00+01:00",
+      "deadline_display": "15 Jan 2027, 23:59 (UTC+01:00)",
+      "start": null,
+      "duration_months": 48,
+      "documents": [
+        "CV",
+        "Motivational letter",
+        "Academic transcripts (BSc and MSc)"
+      ],
+      "how_to_apply": "Apply only with the 'Apply' button on the vacancy page (AcademicTransfer), addressed to Prof.dr. Marilena Pavel, by 15 January 2027 (no time given; 23:59 CET assumed). Preferred start February-March 2027. Questions: use the contacts listed in the vacancy. No charge to apply is mentioned.",
+      "source_url": "https://www.academictransfer.com/en/jobs/366063/phd-position-multi-fidelity-trajectory-optimization-for-drone-ship-landing-in-rough-seas/",
+      "last_verified": "2026-12-05",
+      "published_by": {
+        "node": "Delft",
+        "network_url": "https://oc-delft-node.github.io/delft_networks"
+      },
+      "reached_via": "UniTrento > Trento > Delft"
+    }
+  ]
+}
