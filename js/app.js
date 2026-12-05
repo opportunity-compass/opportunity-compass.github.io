@@ -20,6 +20,22 @@ function make(tag, cls, text, parent) {
   return node;
 }
 
+/** "5 Dec 2026" from YYYY-MM-DD, read as a calendar date (no time zone shift). */
+function dayText(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  if (!m) return String(iso || "");
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString("en-GB",
+    { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** A lint reason ("it promises guaranteed admission") as a list item ("Promises guaranteed admission"). */
+function reasonText(reason) {
+  const s = String(reason || "").replace(/^it (?!is\b)/i, "").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
 /**
  * The page object. site-actions.js and site.js use App.page.
  */
@@ -33,11 +49,20 @@ export class App {
     this.receipt = [];
     this.selectedId = null;
     this.searching = false;
+    this.replay = false; // "as last checked": verdicts as of the nodes' latest check date
+    this.replayOffer = null; // {date, closed} when the replay is worth offering
+    this.sharedVerified = null; // the "node says it checked…" line, when every row says the same
+  }
+
+  /** The date verdicts and countdowns are computed for: today, or the replay date. */
+  today() {
+    return this.replay && this.replayOffer ? this.replayOffer.date : localDate();
   }
 
   async start() {
     this.config = await (await fetch("config.json", { cache: "no-cache" })).json();
     this.renderStartOptions();
+    this.buildResultsChrome();
     this.bindProfile();
     $("#search-btn").addEventListener("click", () => this.search());
     $("#profile-form").addEventListener("submit", (e) => { e.preventDefault(); this.search(); });
@@ -148,12 +173,8 @@ export class App {
     }
     const name = start.error ? "the node you choose" : start.inText;
     for (const span of document.querySelectorAll(".start-name")) span.textContent = name;
-    if (!this.result?.nodes?.length) {
-      const h = $("#net-h");
-      h.replaceChildren("Start at ");
-      make("span", "start-name", name, h);
-      h.append(start.known || start.error ? " and follow the labs it trusts" : " and follow the nodes it trusts");
-    }
+    // The heading follows the form at once, before and after a search (C5).
+    if (!this.searching) this.renderHeading();
     if (moveMap && start.url && !this.searching) this.maps?.focusStart(start.url);
   }
 
@@ -238,7 +259,11 @@ export class App {
       return;
     }
     this.searching = true;
-    this.lastStart = { url: start.url, name: start.name, known: start.known };
+    this.lastStart = { url: start.url, name: start.name, known: start.known, inText: start.inText };
+    this.replay = false;
+    this.hideJump();
+    // Keep the travelling map in view during the crawl (C1).
+    this.showMap(true);
     const button = $("#search-btn");
     button.disabled = true;
     button.textContent = "Searching…";
@@ -262,6 +287,7 @@ export class App {
         onEvent: (event) => {
           if (event.type === "node") {
             if (!this.result.nodes.includes(event.node)) this.result.nodes.push(event.node);
+            if (event.node.state === "blocked") this.markReceiptBlocked(event.node);
             this.maps?.update(event.node, this.result.nodes);
             const n = event.node;
             const say = { asking: `Asking ${n.label}…`, live: `${n.label} answered.`, blocked: `${n.label} blocked.`,
@@ -272,7 +298,9 @@ export class App {
         },
       });
       this.result = result;
+      this.searching = false;
       this.refreshResults();
+      this.showJump();
     } catch (error) {
       console.error("Search failed", error);
       $("#search-status").textContent = "The search stopped because of an error. Try again.";
@@ -315,6 +343,8 @@ export class App {
       : node.unverifiedLink
         ? `${parent ? parent.label : "The referring node"} gives no public source for this link. Compass still checks what it returns, but checks cannot catch every scam: treat its calls with care.`
         : "";
+    // Package D styles .careful: Skip becomes the primary button, Allow a red-outline "Contact anyway" (via CSS).
+    dialog.classList.toggle("careful", careful);
     $("#consent-allow").textContent = `Contact ${node.label}`;
     // A link with no public source is asked about one by one, even after "contact every linked node".
     const allowAllButton = $("#consent-allow-all");
@@ -329,6 +359,7 @@ export class App {
       };
       dialog.returnValue = "";
       dialog.addEventListener("close", done);
+      this.showMap(false);
       dialog.showModal();
       $("#consent-title").focus();
     });
@@ -336,7 +367,14 @@ export class App {
 
   refreshResults() {
     if (!this.result) return;
-    this.rows = buildRows(this.result.items, this.profile(), localDate());
+    // Verdicts for today; the replay ("as last checked") rebuilds them for the nodes' latest
+    // check date, and turning it off rebuilds them for today again (C3).
+    const real = localDate();
+    const profile = this.profile();
+    const todayRows = buildRows(this.result.items, profile, real);
+    this.replayOffer = this.replayOfferFor(todayRows, real);
+    if (!this.replayOffer) this.replay = false;
+    this.rows = this.replay ? buildRows(this.result.items, profile, this.replayOffer.date) : todayRows;
     this.renderTable();
     this.renderReceipt();
     this.renderHeading();
@@ -349,10 +387,42 @@ export class App {
     $("#search-status").textContent = `Done. ${n} call${n === 1 ? "" : "s"} on your topic, ${this.result.blocked.length} blocked.`;
   }
 
+  /** True when the form now names another start than the one the shown results came from. */
+  startChanged() {
+    if (!this.lastStart || !this.result?.nodes?.length || this.searching) return false;
+    const now = this.start || {};
+    return Boolean(now.error) || now.url !== this.lastStart.url;
+  }
+
+  /** "Start at X and follow the labs it trusts", for the start the form names now. */
+  renderStartHeading() {
+    const start = this.start || {};
+    const h = $("#net-h");
+    h.replaceChildren("Start at ");
+    make("span", "start-name", start.error ? "the node you choose" : start.inText, h);
+    h.append(start.known || start.error ? " and follow the labs it trusts" : " and follow the nodes it trusts");
+  }
+
+  /** Label old results when the form names another start (C5). */
+  renderStaleNote() {
+    const note = $("#results-stale");
+    if (!note) return;
+    const stale = this.startChanged();
+    note.hidden = !stale;
+    if (!stale) return;
+    const was = this.lastStart.inText || this.lastStart.name;
+    const next = this.start?.error ? "the node you choose" : this.start.inText;
+    note.textContent = `From your last search, started at ${was}. Press Search to start from ${next}.`;
+  }
+
   renderHeading() {
     const h = $("#net-h");
     const nodes = this.result?.nodes || [];
-    if (!nodes.length) return;
+    this.renderStaleNote();
+    if (!nodes.length || this.startChanged()) {
+      if (!this.searching) this.renderStartHeading();
+      return;
+    }
     const withMatch = nodes.filter((n) => this.rows.matching.some((r) => r.nodeBase === n.base));
     if (!withMatch.length) {
       h.textContent = `No calls on your topic within ${NUMBERS[this.config.maxHops]} stops`;
@@ -362,6 +432,210 @@ export class App {
     h.textContent = far.hop === 0
       ? `${far.label} has calls on your topic`
       : `Your request went from ${nodes[0].label} to ${far.label} in ${NUMBERS[far.hop] || far.hop} stop${far.hop === 1 ? "" : "s"}`;
+  }
+
+  // ---------------- results chrome: summary, replay, jump button ----------------
+
+  /**
+   * Elements the results need beyond index.html: the summary strip (if package D's markup is
+   * not there yet), the stale-start note, the replay toggle and banner, the jump button.
+   */
+  buildResultsChrome() {
+    const results = $("#results");
+    const tableWrap = results.querySelector(".table-wrap");
+    let strip = $("#summary-strip");
+    if (!strip) {
+      strip = document.createElement("div");
+      strip.id = "summary-strip";
+      strip.hidden = true;
+      tableWrap.before(strip);
+    }
+    strip.setAttribute("aria-label", "Summary of your search");
+    // The blocked card sits directly under the summary strip (C4).
+    const blocked = $("#blocked");
+    if (blocked && strip.nextElementSibling !== blocked) strip.after(blocked);
+    // Old results, new start (C5).
+    if (!$("#results-stale")) {
+      const note = make("p", "results-stale");
+      note.id = "results-stale";
+      note.setAttribute("role", "status");
+      note.hidden = true;
+      strip.before(note);
+    }
+    // "As last checked" toggle, next to the countdown date (C3).
+    if (!$("#replay-box")) {
+      const box = make("p", "replay-box");
+      box.id = "replay-box";
+      box.hidden = true;
+      const label = make("label", null, null, box);
+      const input = make("input", null, null, label);
+      input.type = "checkbox";
+      input.id = "replay-toggle";
+      make("span", null, "", label).id = "replay-label";
+      make("span", "replay-why", "", box).id = "replay-why";
+      input.addEventListener("change", () => this.setReplay(input.checked));
+      $("#results-stale").before(box);
+    }
+    if (!$("#replay-banner")) {
+      const banner = document.createElement("div");
+      banner.id = "replay-banner";
+      banner.className = "replay-banner";
+      banner.setAttribute("role", "status");
+      banner.hidden = true;
+      make("span", null, "", banner).id = "replay-banner-text";
+      const off = make("button", "replay-off", "Back to today", banner);
+      off.type = "button";
+      off.addEventListener("click", () => this.setReplay(false));
+      document.body.prepend(banner);
+    }
+    // "See the N calls" after the crawl (C1).
+    if (!$("#jump-results")) {
+      // Right under the map, which is in view when the crawl ends.
+      const fig = $("#travel-map")?.closest("figure");
+      const jump = make("button", fig ? "jump-results" : "jump-results floating", "");
+      if (fig) fig.after(jump); else document.body.append(jump);
+      jump.type = "button";
+      jump.id = "jump-results";
+      jump.hidden = true;
+      jump.addEventListener("click", () => {
+        this.hideJump();
+        const target = $("#results");
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start", behavior: this.reducedMotion() ? "auto" : "smooth" });
+      });
+    }
+    // The receipt is a link target of the summary strip.
+    const receipt = document.querySelector(".receipt-box");
+    if (receipt && !receipt.id) receipt.id = "receipt";
+    if (!$("#receipt-replay") && receipt) {
+      const p = make("p", "receipt-replay");
+      p.id = "receipt-replay";
+      p.hidden = true;
+      $("#receipt-list").before(p);
+    }
+    addEventListener("hashchange", () => this.openReceiptIfTarget());
+  }
+
+  openReceiptIfTarget() {
+    const receipt = document.querySelector(".receipt-box");
+    if (receipt && location.hash === `#${receipt.id}`) receipt.open = true;
+  }
+
+  /**
+   * Bring the travelling map into view, instantly when the visitor prefers reduced motion.
+   *
+   * :param always: Scroll even when most of the map is already visible.
+   */
+  showMap(always) {
+    const map = $("#travel-map");
+    if (!map || typeof map.scrollIntoView !== "function") return;
+    const r = map.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    if (!always && r.height && visible / r.height >= 0.9) return;
+    map.scrollIntoView({ block: "start", behavior: this.reducedMotion() ? "auto" : "smooth" });
+  }
+
+  showJump() {
+    const jump = $("#jump-results");
+    if (!jump) return;
+    const n = this.rows.matching.length;
+    jump.textContent = n ? `See the ${plural(n, "call")} ↓` : "See the results ↓";
+    jump.hidden = false;
+  }
+
+  hideJump() {
+    const jump = $("#jump-results");
+    if (jump) jump.hidden = true;
+  }
+
+  /**
+   * The replay is offered only when an on-topic call closed after the latest date a node says
+   * it checked its calls: then "as last checked" shows what was open on that date.
+   *
+   * :return: {date, closed} or null. date is the latest last_verified, never after today.
+   */
+  replayOfferFor(rows, real) {
+    const all = [...rows.matching, ...rows.seen];
+    let date = null;
+    for (const r of all) {
+      const d = typeof r.item.last_verified === "string" ? r.item.last_verified.slice(0, 10) : "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > real) continue;
+      if (!date || d > date) date = d;
+    }
+    if (!date || date >= real) return null;
+    const closed = rows.matching.filter((r) => {
+      const d = /^(\d{4}-\d{2}-\d{2})/.exec(String(r.item.deadline ?? ""))?.[1];
+      return r.days !== null && r.days < 0 && d && d >= date;
+    }).length;
+    return closed ? { date, closed } : null;
+  }
+
+  setReplay(on) {
+    this.replay = Boolean(on) && Boolean(this.replayOffer);
+    this.refreshResults();
+  }
+
+  renderReplay() {
+    const offer = this.replayOffer;
+    const on = this.replay && Boolean(offer);
+    const box = $("#replay-box");
+    if (box) {
+      box.hidden = !offer;
+      if (offer) {
+        $("#replay-toggle").checked = on;
+        $("#replay-label").textContent = ` Show as last checked, ${dayText(offer.date)}`;
+        $("#replay-why").textContent = on ? "" : ` ${plural(offer.closed, "call")} on your topic closed after the nodes last checked their calls.`;
+      }
+    }
+    const banner = $("#replay-banner");
+    if (banner) {
+      banner.hidden = !on;
+      if (on) {
+        $("#replay-banner-text").textContent = `Dates and verdicts as of ${dayText(offer.date)}. Calls closed since cannot be applied to. Today is ${dayText(localDate())}.`;
+      }
+    }
+    document.body.classList.toggle("replaying", on);
+  }
+
+  /** Lead with the answer: open, not open, blocked, requests (C2). Counts are rows.matching. */
+  renderSummary() {
+    const strip = $("#summary-strip");
+    if (!strip) return;
+    strip.replaceChildren();
+    if (!this.result || this.searching) {
+      strip.hidden = true;
+      return;
+    }
+    strip.hidden = false;
+    const matching = this.rows.matching;
+    const open = matching.filter((r) => r.assessment.verdict !== "not");
+    const not = matching.length - open.length;
+    const toCheck = open.filter((r) => r.assessment.verdict === "check").length;
+    const blockedNodes = this.blockedNodes();
+    const sent = this.receipt.filter((r) => r.consent === "allowed" || r.consent === "sent").length;
+    const receiptId = document.querySelector(".receipt-box")?.id || "receipt";
+    const list = make("ul", "summary-list", null, strip);
+    const add = (cls, n, text, href, sub) => {
+      const li = make("li", `sum sum-${cls}${n ? "" : " zero"}`, null, list);
+      const a = make("a", null, null, li);
+      a.href = href;
+      make("strong", "sum-n", String(n), a);
+      make("span", "sum-t", text, a);
+      if (sub) make("span", "sum-sub", sub, a);
+      return a;
+    };
+    add("open", open.length, "open to you", open.length ? "#calls-open" : "#dep-h",
+      toCheck ? `${toCheck} to check on the call page` : null);
+    add("not", not, "not open to you", not ? "#calls-not" : "#dep-h");
+    add("blocked", blockedNodes.length, blockedNodes.length === 1 ? "node blocked" : "nodes blocked",
+      blockedNodes.length || this.result.blocked.length ? "#blocked" : "checks.html");
+    add("receipt", sent, `${sent === 1 ? "request" : "requests"}, profile sent to no one`, `#${receiptId}`)
+      .addEventListener("click", () => { const r = document.querySelector(".receipt-box"); if (r) r.open = true; });
+  }
+
+  /** Nodes Compass did not show: hostile, or skipped because the link had no public source. */
+  blockedNodes() {
+    return (this.result?.nodes || []).filter((n) => n.state === "blocked");
   }
 
   // ---------------- table ----------------
@@ -392,11 +666,48 @@ export class App {
     }
   }
 
+  /**
+   * The "node says it checked…" line, once for the page (C6): the text most rows on the topic
+   * share, when it is not stale and covers at least half of them. Rows that say something else
+   * (another date, or stale) keep their own line.
+   *
+   * :return: {text, all} or null. all is true when every row says the same.
+   */
+  sharedVerifiedText() {
+    const rows = this.rows.matching;
+    if (!rows.length) return null;
+    const count = new Map();
+    for (const r of rows) if (r.verified && !r.verified.stale) count.set(r.verified.text, (count.get(r.verified.text) || 0) + 1);
+    let best = null;
+    for (const [text, n] of count) if (!best || n > best.n) best = { text, n };
+    if (!best || best.n * 2 < rows.length) return null;
+    return { text: best.text, all: best.n === rows.length };
+  }
+
+  renderDepDate() {
+    const date = $("#dep-date");
+    date.replaceChildren();
+    const on = this.replay && this.replayOffer;
+    make("span", null, on
+      ? `Countdown from ${dayText(this.replayOffer.date)}, the day the nodes last checked their calls (not today)`
+      : `Countdown from today, ${dayText(localDate())}`, date);
+    const shared = this.sharedVerified;
+    if (shared) {
+      const when = /page (.+)$/.exec(shared.text)?.[1] || "";
+      const many = this.rows.matching.length > 1;
+      const who = shared.all ? (many ? "The nodes say they" : "The node says it") : "Unless a row says otherwise, the nodes say they";
+      make("span", "dep-verified", `${who} checked ${many ? "these calls" : "this call"} against the call's page${when ? ` ${when}` : ""}.`, date);
+    }
+  }
+
   renderTable() {
     const body = $("#dep-body");
     body.replaceChildren();
     const { matching, seen } = this.rows;
-    $("#dep-date").textContent = `Countdown from today, ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+    this.sharedVerified = this.result && !this.searching ? this.sharedVerifiedText() : null;
+    this.renderDepDate();
+    this.renderReplay();
+    this.renderSummary();
     if (!this.result) {
       const tr = make("tr", "empty", null, body);
       make("td", null, "Fill in your profile and press Search the network.", tr).colSpan = 5;
@@ -406,7 +717,18 @@ export class App {
     } else if (!matching.length && seen.length) {
       this.renderNoMatch(body, seen.length);
     }
-    matching.forEach((row, i) => this.renderRow(body, row, i === 0, false));
+    // Lead with what the visitor can apply to; calls they cannot apply to go last (C2).
+    const open = matching.filter((r) => r.assessment.verdict !== "not");
+    const not = matching.filter((r) => r.assessment.verdict === "not");
+    open.forEach((row, i) => { const tr = this.renderRow(body, row, i === 0, false); if (i === 0) tr.id = "calls-open"; });
+    if (not.length) {
+      const tr = make("tr", "group-head", null, body);
+      tr.id = "calls-not";
+      const th = make("th", null, `On your topic, but not open to you (${not.length})`, tr);
+      th.colSpan = 5;
+      th.scope = "colgroup";
+    }
+    not.forEach((row, i) => this.renderRow(body, row, !open.length && i === 0, false));
     // Calls not on the topic live in a closed box under the table, so the answer stays short.
     const seenBody = $("#seen-body");
     seenBody.replaceChildren();
@@ -434,7 +756,7 @@ export class App {
     const typeText = (TYPE[it.type] || String(it.type || "")) + (it.duration_months ? `, ${it.duration_months} months` : "");
     make("span", "sub", [host, typeText]
       .filter(Boolean).join(". "), td2);
-    if (row.verified) {
+    if (row.verified && row.verified.text !== this.sharedVerified?.text) {
       make("span", row.verified.stale ? "sub stale" : "sub checked", row.verified.stale
         ? `${row.verified.text}: confirm on the call's page`
         : row.verified.text, td2);
@@ -466,22 +788,59 @@ export class App {
       a.rel = "noopener noreferrer";
       make("span", "visually-hidden", ` for ${it.id} (opens the public call page)`, a);
     }
+    return tr;
   }
 
+  /**
+   * The blocked node as a card under the summary strip: who, why (a list), and how well the
+   * checks work (C4). Calls blocked one by one from nodes that stay visible are listed after.
+   */
   renderBlocked() {
     const box = $("#blocked");
     const list = $("#blocked-list");
     list.replaceChildren();
+    box.querySelectorAll(".blocked-extra").forEach((n) => n.remove());
     const blocked = this.result?.blocked || [];
-    const nodesBlocked = (this.result?.nodes || []).filter((n) => n.state === "blocked" && !blocked.some((b) => b.origin === n.origin));
-    box.hidden = !blocked.length && !nodesBlocked.length;
-    for (const b of blocked) {
-      const li = make("li", null, null, list);
-      make("strong", null, `${b.id} from ${b.node}`, li);
-      li.append(document.createTextNode(`: blocked because ${b.reasons.join(", ")}. Compass does not show its text or link.`));
+    const nodes = this.searching ? [] : this.blockedNodes();
+    const single = blocked.filter((b) => !nodes.some((n) => n.origin === b.origin));
+    box.hidden = this.searching || (!nodes.length && !single.length);
+    if (box.hidden) return;
+    const h = $("#blocked-h");
+    h.textContent = nodes.length
+      ? `${plural(nodes.length, "node")} blocked: ${nodes.map((n) => n.label).join(", ")}`
+      : `${plural(single.length, "call")} blocked`;
+    if (nodes.length === 1) {
+      for (const r of nodes[0].reasons) make("li", null, reasonText(r), list);
+    } else {
+      for (const n of nodes) {
+        const li = make("li", null, null, list);
+        make("strong", null, n.label, li);
+        const ul = make("ul", null, null, li);
+        for (const r of n.reasons) make("li", null, reasonText(r), ul);
+      }
     }
-    for (const n of nodesBlocked) {
-      make("li", null, `${n.label}: not contacted, ${n.reasons.join("; ")}.`, list);
+    if (single.length) {
+      if (nodes.length) make("p", "blocked-extra blocked-sub", `Also blocked, one call at a time (${single.length}):`, box);
+      const ul = nodes.length ? make("ul", "blocked-extra blocked-calls", null, box) : list;
+      for (const b of single) {
+        const li = make("li", null, null, ul);
+        make("strong", null, `${b.id} from ${b.node}`, li);
+        li.append(document.createTextNode(`: ${b.reasons.join(", ")}. Compass does not show its text or link.`));
+      }
+    }
+    const more = make("p", "blocked-extra blocked-links", null, box);
+    const a = make("a", null, "How well these checks work", more);
+    a.href = "checks.html";
+  }
+
+  /** Put the block reasons on the node's receipt entry, so the receipt shows them (C4). */
+  markReceiptBlocked(node) {
+    for (let i = this.receipt.length - 1; i >= 0; i -= 1) {
+      const r = this.receipt[i];
+      if (r.kind === "search" && r.to === node.origin && r.to_label === node.label) {
+        r.blocked = [...node.reasons];
+        return;
+      }
     }
   }
 
@@ -500,17 +859,36 @@ export class App {
       make("li", "muted", "Nothing yet. Each request will be listed here before you agree to it.", list);
     }
     for (const r of this.receipt) {
-      const li = make("li", r.consent === "allowed" || r.consent === "sent" ? null : "stopped", null, list);
+      const cls = [r.consent === "allowed" || r.consent === "sent" ? "" : "stopped", r.blocked ? "blocked" : ""].filter(Boolean).join(" ");
+      const li = make("li", cls || null, null, list);
       const who = r.kind === "llm" ? `To your AI provider (${r.to})` : `${r.via ? `${r.via} to ` : "To "}${r.to_label}`;
       make("strong", null, who, li);
       li.append(document.createTextNode(r.kind === "llm" ? ":" : ` (${r.to}), ${r.consent === "allowed" ? "after you agreed" : r.consent === "declined" ? "you declined" : r.consent === "auto-declined" ? "stopped by Compass" : r.consent || "pending"}:`));
       make("q", null, r.request, li);
-      if (r.result) make("span", "sub", r.result, li);
+      if (r.blocked) {
+        // The reasons as a list, not a parenthesis.
+        make("span", "sub", r.result ? r.result.replace(/ \(.*\)\.$/, ".") : "", li);
+        make("span", "sub blocked-head", r.consent === "declined" ? "Not shown:" : "Blocked by Compass:", li);
+        const ul = make("ul", "receipt-reasons", null, li);
+        for (const reason of r.blocked) make("li", null, reasonText(reason), ul);
+      } else if (r.result) {
+        make("span", "sub", r.result, li);
+      }
+    }
+    if (this.result && !this.searching) this.renderSummary();
+    // The receipt records the date verdicts are shown for, when it is not today (C3).
+    const note = $("#receipt-replay");
+    if (note) {
+      const on = this.replay && this.replayOffer;
+      note.hidden = !on;
+      note.textContent = on ? `Verdicts on this page are shown as of ${dayText(this.replayOffer.date)}, the day the nodes last checked their calls. Today is ${dayText(localDate())}.` : "";
     }
   }
 
   downloadReceipt() {
     const doc = receiptDocument(this.receipt, new Date(), this.lastStart || null);
+    doc.verdicts_as_of = this.today();
+    if (this.replay && this.replayOffer) doc.verdicts_note = "Replay: dates and verdicts as of the nodes' latest check date, not today.";
     const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

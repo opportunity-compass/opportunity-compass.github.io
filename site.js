@@ -39,15 +39,10 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       AssistantMount.modelPicker(booted.engine);
-      const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM
-        && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
-      AssistantMount.needsKey = needsKey;
-      status.textContent = needsKey
-        ? "The assistant needs your AI provider key: open Model and key."
-        : "Assistant ready.";
-      if (!needsKey) AssistantMount.greet();
       document.querySelector("#ask-form").addEventListener("submit", AssistantMount.ask);
       document.querySelector("#ask-btn").disabled = false;
+      AssistantMount.wireKeyCard();
+      AssistantMount.syncKey();
       return booted.engine;
     } catch (error) {
       status.textContent = "The assistant could not load. Search and results still work.";
@@ -81,7 +76,7 @@ export class AssistantMount {
     const keyed = engine.byokKey && engine.byokKey !== "demo";
     let otari = !keyed;
     try { otari = otari || /(^|\.)otari\.ai$/.test(new URL(router).host); } catch { /* keep */ }
-    if (!otari) { box.hidden = true; return; }
+    if (!otari) { box.hidden = true; box.dataset.other = "1"; return; }
     let stored = "";
     try { stored = localStorage.getItem(AssistantMount.MODEL_KEY) || ""; } catch { /* private mode */ }
     const known = AssistantMount.MODELS.map((m) => m.id);
@@ -119,6 +114,83 @@ export class AssistantMount {
     }).observe(msgs, { childList: true, subtree: true, characterData: true });
   }
 
+  /**
+   * True when the engine has no usable key. The runtime decides; this only reads it.
+   */
+  static lacksKey(engine) {
+    return !engine.mockLLM && !engine.publisherFundedLLM
+      && (!engine.byokKey || engine.byokKey === "demo");
+  }
+
+  /**
+   * Shows the assistant for what it is now. Without a key there is one card that says why a
+   * key is needed; the question form and the model menu stay hidden and the settings stay
+   * closed until the visitor opens them. Run again after a key is saved.
+   */
+  static syncKey() {
+    const engine = AssistantMount.engine;
+    const needsKey = AssistantMount.lacksKey(engine);
+    const had = AssistantMount.needsKey;
+    AssistantMount.needsKey = needsKey;
+    const $ = (sel) => document.querySelector(sel);
+    $("#assistant").dataset.key = needsKey ? "none" : "ready";
+    $("#key-card").hidden = !needsKey;
+    $("#ask-form").hidden = needsKey;
+    $("#model-pick-box").hidden = needsKey || $("#model-pick-box").dataset.other === "1";
+    const status = $("#assistant-status");
+    status.hidden = needsKey;
+    status.textContent = needsKey ? "" : "Assistant ready.";
+    if (needsKey) {
+      // The runtime opens its settings when there is no key; the card is the way in instead.
+      $("#assistant-settings").open = false;
+      const first = document.querySelector("#ns-msgs .ns-msg.bot");
+      if (first && !first.dataset.keyless) {
+        first.dataset.keyless = "1";
+        first.textContent = "Chat opens when an AI is connected. Searching and the results above work without one.";
+      }
+    } else if (had !== false) {
+      AssistantMount.greet();
+    }
+  }
+
+  /**
+   * The card's buttons press the runtime's own buttons, so the key logic stays in the runtime.
+   */
+  static wireKeyCard() {
+    const root = document.querySelector("#agent-app");
+    const pairs = [["#key-otari", "#ns-connect-otari"], ["#key-openrouter", "#ns-connect-openrouter"]];
+    for (const [mine, theirs] of pairs) {
+      const button = document.querySelector(mine);
+      const real = root.querySelector(theirs);
+      if (!real) continue;
+      button.hidden = false;
+      button.addEventListener("click", () => real.click());
+    }
+    document.querySelector("#key-paste").addEventListener("click", () => {
+      const details = document.querySelector("#assistant-settings");
+      details.open = true;
+      const field = root.querySelector("#ns-key");
+      details.scrollIntoView({ block: "center", behavior: "auto" });
+      field?.focus();
+    });
+    // A saved key changes the page without a reload.
+    root.querySelector("#ns-apply")?.addEventListener("click", () => {
+      for (const wait of [400, 1500, 4000]) setTimeout(() => AssistantMount.syncKey(), wait);
+    });
+  }
+
+  /**
+   * A question was asked while no key exists: bring the visitor to the card, not a hidden form.
+   */
+  static showKeyCard() {
+    const card = document.querySelector("#key-card");
+    card.scrollIntoView({ block: "center", behavior: "auto" });
+    card.classList.remove("attn");
+    void card.offsetWidth;
+    card.classList.add("attn");
+    card.querySelector("button:not([hidden])")?.focus();
+  }
+
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) first.textContent = AssistantMount.GREETING;
@@ -138,9 +210,9 @@ export class AssistantMount {
       return;
     }
     if (AssistantMount.needsKey && !AssistantMount.engine.byokKey) {
-      note.textContent = "The question is ready. First connect an AI provider in the panel that just opened (Connect with Otari, or paste your own key and select Save and start), then select Ask.";
+      note.textContent = "Your question is kept. Connect an AI below, then ask again.";
       note.classList.add("ask-note-warn");
-      document.querySelector("#model-key-btn")?.click();
+      AssistantMount.showKeyCard();
       return;
     }
     note.textContent = "";

@@ -1,0 +1,85 @@
+/* The travelling map: route stops, the chips under the map, the view buttons, the inset.
+   Labels are placed in pixels by maps.js (flipped and clamped inside the frame), so the
+   translate offsets in styles.css are switched off for placed labels. */
+#travel-map .placed { transform: none; }
+
+/* Numbered stops: a dark disc on the dot, readable on land, sea and the yellow halo. */
+#travel-map .stop-badge {
+  position: absolute; transform: translate(-50%, -50%); z-index: 2;
+  min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: var(--ink); color: #fff; border: 2px solid #fff;
+  font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(23, 33, 43, 0.35); pointer-events: none;
+}
+#travel-map .stop-badge[hidden] { display: none; }
+#travel-map .map-labels .map-label.node { z-index: 1; }
+
+/* "Your route": the rest of the search steps back. */
+#travel-map.route-mode .seg.silent, #travel-map.route-mode .seg.blocked,
+#travel-map.route-mode .marker, #travel-map.route-mode .agreement,
+#travel-map.route-mode .seg.ok:not(.route) { opacity: 0.25; }
+#travel-map.route-mode .map-label.minor { display: none; }
+#travel-map.route-mode .map-label.node:not(.on-route) { opacity: 0.55; }
+#travel-map .seg.on-path.route { stroke: var(--blue-dark); }
+
+/* The inset: the European stops, which crowd each other when the camera shows the world. */
+#travel-map .map-inset {
+  position: absolute; z-index: 3; width: clamp(130px, 26%, 240px); aspect-ratio: 4 / 3;
+  padding: 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden;
+  background: var(--wash); cursor: zoom-in; box-shadow: 0 2px 8px rgba(23, 33, 43, 0.2); font: inherit;
+}
+#travel-map .map-inset[hidden] { display: none; }
+#travel-map .map-inset[data-corner="tl"] { left: 8px; top: 8px; }
+#travel-map .map-inset[data-corner="bl"] { left: 8px; bottom: 8px; }
+#travel-map .map-inset[data-corner="tr"] { right: 8px; top: 8px; }
+#travel-map .map-inset[data-corner="br"] { right: 8px; bottom: 8px; }
+#travel-map .map-inset:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+#travel-map .map-inset svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#travel-map .map-inset .sea { fill: var(--wash); }
+#travel-map .map-inset use { fill: #DCE2EA; stroke: #fff; stroke-width: calc(var(--k) * 1px); }
+#travel-map .map-inset .seg.ok { stroke-width: calc(var(--k) * 3px); }
+#travel-map .map-inset .seg.halo { stroke-width: calc(var(--k) * 9px); }
+#travel-map .map-inset .inset-badges { position: absolute; inset: 0; }
+#travel-map .map-inset .stop-badge { min-width: 20px; height: 20px; font-size: 11px; }
+#travel-map .map-inset .inset-cap {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; text-align: left;
+  font-size: 11px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, 0.88);
+}
+
+/* Under the map: the route as chips on the left, the two views on the right. */
+.map-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; }
+.map-under[hidden] { display: none; }
+.map-route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.map-route-head { font-size: 14px; font-weight: 600; color: var(--grey-dark); }
+.map-route .route-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
+.map-route .route-chips li { display: inline-flex; align-items: center; }
+.map-route .route-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 4px;
+  font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); cursor: pointer;
+}
+.map-route .route-chip .n {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700;
+}
+.map-route .route-chip:hover { border-color: var(--ink); }
+.map-route .route-chip[aria-current] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.map-route .route-chip:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.map-route .route-chip:disabled { cursor: default; color: var(--grey); }
+.map-route .sep { margin: 0 4px; }
+.map-under .map-views { position: static; margin-left: auto; }
+.map-under .map-views[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .map-under { flex-direction: column; align-items: stretch; }
+  .map-under .map-views { margin-left: 0; justify-content: flex-end; }
+  .map-route .route-chip { font-size: 13px; }
+  #travel-map .stop-badge { min-width: 20px; height: 20px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #travel-map .map-label.node, #travel-map .seg { transition: opacity 0.3s ease; }
+}
+
+/* A label never grows past its card: long lines wrap instead of running over the frame edge. */
+#travel-map .map-label.node .uni-count { white-space: normal; }

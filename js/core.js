@@ -330,6 +330,23 @@ const DEGREE_NAME = { bachelor: "a bachelor's degree", master: "a master's degre
 const KNOWN_RULES = new Set(["no_phd", "mobility", "nationalities", "languages", "notes", "min_degree"]);
 
 /**
+ * Cut a quote at a sentence or word boundary, at most `max` characters, adding "…" only when cut.
+ *
+ * :param text: The quote.
+ * :param max: Maximum length, including the ellipsis.
+ */
+export function cutQuote(text, max = 200) {
+  const t = String(text).replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max - 1);
+  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
+  if (sentence >= max * 0.5) return head.slice(0, sentence + 1) + "…";
+  const space = head.lastIndexOf(" ");
+  const cut = space > 0 ? head.slice(0, space) : head;
+  return cut.replace(/[\s,;:.\-–—]+$/, "") + "…";
+}
+
+/**
  * A short country name for verdict text.
  *
  * :param code: ISO 3166-1 alpha-2.
@@ -357,71 +374,72 @@ export function assess(item, profile, today = localDate(), ctx = {}) {
   const rules = item.eligibility && typeof item.eligibility === "object" ? item.eligibility : null;
   const days = daysLeft(item.deadline, today);
   if (days !== null && days < 0) {
-    return { verdict: "not", label: "Not open to you: deadline passed", detail: "The call closed." };
+    return { verdict: "not", label: "Not open to you: deadline passed", detail: "Deadline rule: the call has closed." };
   }
   // Places for a university's own students: checked against the university in the profile.
   let ownStudent = null;
   if (item.access === "own_students") {
     const uni = ctx.uniLabel || "the publishing university";
     if (!profile.university) {
-      return { verdict: "check", label: "Check the call", detail: `For ${uni} students only. Add where you study to check.` };
+      return { verdict: "check", label: "Check the call", detail: `This place is only for ${uni} students. Add where you study and Compass can check: read the call.` };
     }
     if (!(ctx.uniOrigin && (profile.universityOrigins || []).includes(ctx.uniOrigin))) {
-      return { verdict: "not", label: "Not open to you: own students only", detail: `Only for students of ${uni}.` };
+      return { verdict: "not", label: "Not open to you: own students only", detail: `Own-students rule: this place is only for students of ${uni}, and you said you study elsewhere.` };
     }
     ownStudent = `${uni} student`;
   }
   if (!rules) {
     return ownStudent
-      ? { verdict: "looks", label: "Looks eligible", detail: `${ownStudent}. Other rules are on the call page.` }
-      : { verdict: "check", label: "Check the call", detail: "The call publishes no rules we can check." };
+      ? { verdict: "looks", label: "Looks eligible", detail: `You meet: ${ownStudent}. Compass cannot check the other rules: read the call.` }
+      : { verdict: "check", label: "Check the call", detail: "The call publishes no rules that Compass can check: read the call." };
   }
   const blocks = [];
   const unsure = [];
   const passes = ownStudent ? [ownStudent] : [];
 
   if (rules.no_phd === true) {
-    if (profile.hasPhd === "yes") blocks.push(["already hold a PhD", "The call is only for people without a doctorate."]);
-    else if (profile.hasPhd === "no") passes.push("No PhD");
-    else unsure.push("say whether you hold a PhD");
+    if (profile.hasPhd === "yes") blocks.push(["already hold a PhD", "PhD rule: you hold a PhD, and the call is only for people without one."]);
+    else if (profile.hasPhd === "no") passes.push("no PhD");
+    else unsure.push("the PhD rule until you say whether you hold a PhD");
   }
 
   if (rules.min_degree) {
     const need = DEGREE_RANK[rules.min_degree];
     const have = DEGREE_RANK[profile.degree];
-    if (need === undefined) unsure.push("degree rule not understood");
-    else if (have === undefined) unsure.push("add your highest degree");
-    else if (have < need) blocks.push(["degree", `The call asks for ${DEGREE_NAME[rules.min_degree]}.`]);
-    else passes.push(profile.degree === "master" ? "master's" : "bachelor's");
+    if (need === undefined) unsure.push("the degree rule, which it does not understand");
+    else if (have === undefined) unsure.push("the degree rule until you add your highest degree");
+    else if (have < need) blocks.push(["degree", `Degree rule: the call asks for ${DEGREE_NAME[rules.min_degree]} and you said ${profile.degree === "none" ? "no degree yet" : DEGREE_NAME[profile.degree]}.`]);
+    else passes.push(profile.degree === "master" ? "master's degree" : "bachelor's degree");
   } else if (profile.degree === "master" || profile.degree === "bachelor") {
-    passes.push(profile.degree === "master" ? "master's" : "bachelor's");
+    passes.push(profile.degree === "master" ? "master's degree" : "bachelor's degree");
   }
 
   const mob = rules.mobility;
   if (mob) {
     const code = String(mob.country || "").toUpperCase();
-    if (!/^[A-Z]{2}$/.test(code)) unsure.push("mobility rule not understood");
-    else if (profile.countries === null || profile.countries === undefined) unsure.push("add where you lived or studied");
+    if (!/^[A-Z]{2}$/.test(code)) unsure.push("the mobility rule, which it does not understand");
+    else if (profile.countries === null || profile.countries === undefined) unsure.push("the mobility rule until you add where you lived or studied");
     else if (profile.countries.includes(code)) {
-      blocks.push(["mobility rule", `Mobility rule: you lived or studied in ${countryName(code)} in the last 3 years`
-        + (mob.max_months ? ` (the call allows at most ${mob.max_months} months there).` : ".")]);
-    } else if (profile.countriesUnclear) unsure.push("a place you listed was not recognised");
-    else if (Number(mob.window_months) > 36) unsure.push(`mobility window is ${mob.window_months} months`);
-    else passes.push(`not in ${countryName(code)}`);
+      blocks.push(["mobility rule", `Mobility rule: you lived or studied in ${countryName(code)}, the host country, in the last 3 years`
+        + (mob.max_months ? ` (limit ${mob.max_months} months).` : ".")]);
+    } else if (profile.countriesUnclear) unsure.push("the mobility rule, because a place you listed was not recognised");
+    else if (Number(mob.window_months) > 36) unsure.push(`the mobility rule, whose window is ${mob.window_months} months`);
+    else passes.push(`you have not lived in ${countryName(code)} (the host country) in the last 3 years`);
   }
 
-  if (rules.nationalities && rules.nationalities !== "any") unsure.push("nationality rule");
-  if (Array.isArray(rules.languages) && rules.languages.length) unsure.push("language requirement");
-  for (const key of Object.keys(rules)) if (!KNOWN_RULES.has(key)) unsure.push(`rule "${key}"`);
-  if (item.access && item.access !== "open" && item.access !== "own_students") unsure.push("restricted access");
+  if (rules.nationalities && rules.nationalities !== "any") unsure.push("the nationality rule");
+  if (Array.isArray(rules.languages) && rules.languages.length) unsure.push("the language requirement");
+  for (const key of Object.keys(rules)) if (!KNOWN_RULES.has(key)) unsure.push(`the "${key}" rule`);
+  if (item.access && item.access !== "open" && item.access !== "own_students") unsure.push("the access restriction");
 
   if (blocks.length) {
     return { verdict: "not", label: `Not open to you: ${blocks[0][0]}`, detail: blocks.map((b) => b[1]).join(" ") };
   }
   if (unsure.length) {
-    return { verdict: "check", label: "Check the call", detail: `Not checked: ${unsure.join(", ")}.` };
+    const cannot = `Compass cannot check ${unsure.length > 1 ? unsure.slice(0, -1).join(", ") + " or " + unsure.at(-1) : unsure[0]}: read the call.`;
+    return { verdict: "check", label: "Check the call", detail: passes.length ? `You meet: ${passes.join("; ")}. ${cannot}` : cannot };
   }
-  return { verdict: "looks", label: "Looks eligible", detail: passes.join(", ") || "No published rule excludes you." };
+  return { verdict: "looks", label: "Looks eligible", detail: passes.length ? `You meet: ${passes.join("; ")}.` : "No rule that Compass can check excludes you." };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -681,7 +699,7 @@ export async function crawl({ entry, transport, consent, directory = () => null,
     node.withheld = hostile ? passed.length : 0;
     if (hostile) {
       node.reasons.push(passed.length
-        ? `its other ${passed.length} item${passed.length === 1 ? " was" : "s were"} withheld and its links not followed, because the node published scam or injection content`
+        ? `${passed.length === 1 ? "its other item was" : `its other ${passed.length} items were`} withheld and its links not followed, because the node published scam or injection content`
         : "its links were not followed, because the node published scam or injection content");
       passed.length = 0;
     }
@@ -708,8 +726,10 @@ export async function crawl({ entry, transport, consent, directory = () => null,
       items.push({ item: raw, warnings, origin, nodeBase: job.base, node: node.label, path: node.path.slice(),
         uniOrigin: uniBase ? new URL(uniBase).origin : null, uniLabel });
     }
+    // Count again here: a hostile node's clean items were withheld after the first count.
+    node.blockedCount = list.length - passed.length;
     entryRow.result = `${list.length} item${list.length === 1 ? "" : "s"} received`
-      + (node.blockedCount ? `, ${node.blockedCount} blocked (${node.reasons.join("; ")})` : "") + ".";
+      + (node.blockedCount ? `, ${node.blockedCount} blocked or withheld (${node.reasons.join("; ")})` : "") + ".";
     onEvent({ type: "node", node });
 
     if (node.state === "blocked") continue; // never follow a blocked node's links
@@ -730,7 +750,7 @@ export async function crawl({ entry, transport, consent, directory = () => null,
       queue.push({ base, hop: job.hop + 1, parent: node, link: {
         kind,
         label: typeof peer.label === "string" ? peer.label.slice(0, 120) : null,
-        relation: typeof peer.relation === "string" ? peer.relation.slice(0, 200) : null,
+        relation: typeof peer.relation === "string" ? cutQuote(peer.relation, 200) : null,
         relation_source_url: typeof peer.relation_source_url === "string" && /^https:\/\//.test(peer.relation_source_url)
           ? peer.relation_source_url : null,
       } });

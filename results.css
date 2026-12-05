@@ -1,0 +1,94 @@
+/* Results: summary strip, blocked card, replay, jump button (work package C). Loaded after styles.css. */
+
+/* ---- Summary strip (C2) ---- */
+#summary-strip { margin: 14px 0 16px; }
+#summary-strip[hidden] { display: none; }
+.summary-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.summary-list .sum a { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 12px 14px; border: 1px solid var(--line, #D5DAE1);
+  border-radius: 8px; text-decoration: none; color: var(--ink, #1C2430); background: #fff; }
+.summary-list .sum a:hover { border-color: var(--blue, #1F4FA3); }
+.summary-list .sum-n { font-size: 30px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.summary-list .sum-t { font-size: 14px; font-weight: 600; }
+.summary-list .sum-sub { font-size: 13px; color: var(--grey, #5B6573); }
+.summary-list .sum.sum-open a { border: 2px solid var(--green, #1E7A4C); }
+.summary-list .sum.sum-open .sum-n { color: var(--green, #1E7A4C); }
+.summary-list .sum.sum-not .sum-n { color: var(--grey-dark, #3D4654); }
+.summary-list .sum.sum-blocked a { border-color: #E8B4B0; background: #FDECEA; }
+.summary-list .sum.sum-blocked .sum-n { color: var(--red, #B3261E); }
+.summary-list .sum.sum-blocked.zero a { border-color: var(--line, #D5DAE1); background: #fff; }
+.summary-list .sum.sum-blocked.zero .sum-n { color: var(--grey-dark, #3D4654); }
+.summary-list .sum.sum-receipt a { background: var(--wash, #F6F8FB); }
+.summary-list .sum.sum-receipt .sum-n { color: var(--blue, #1F4FA3); }
+.summary-list .sum.zero .sum-n { font-weight: 600; }
+
+/* ---- "On your topic, but not open to you (n)" ---- */
+.departures tr.group-head th { text-align: left; font-size: 15px; font-weight: 700; color: var(--grey-dark, #3D4654);
+  padding: 22px 0 8px; border-bottom: 2px solid var(--grey-dark, #3D4654); background: none; }
+.departures tr.group-head + tr td { border-top: 0; }
+
+/* ---- Blocked node card (C4) ---- */
+#results .blocked-box { background: #FDECEA; border: 1px solid #E8B4B0; border-left: 4px solid var(--red, #B3261E);
+  border-radius: 8px; padding: 14px 18px; margin: 0 0 18px; }
+#results .blocked-box[hidden] { display: none; }
+#results .blocked-box h3 { color: var(--red, #B3261E); font-size: 18px; font-weight: 800; }
+#results .blocked-box > ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 15px; }
+#results .blocked-box > ul > li { position: relative; padding-left: 22px; margin: 4px 0; }
+#results .blocked-box > ul > li::before { content: "✕"; position: absolute; left: 2px; top: 0; color: var(--red, #B3261E); font-weight: 800; }
+#results .blocked-box > ul ul { margin: 4px 0 0; padding-left: 18px; }
+#results .blocked-box .blocked-note, #results .blocked-box .blocked-sub { margin: 10px 0 0; font-size: 14px; color: var(--grey-dark, #3D4654); }
+#results .blocked-box .blocked-calls { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+#results .blocked-box .blocked-links { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+
+/* ---- Old results, new start (C5) ---- */
+.results-stale { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--yellow, #F2C12E); background: #FFF8E1; font-size: 15px; }
+.results-stale[hidden] { display: none; }
+
+/* ---- Countdown date and the shared "node says it checked" line (C6) ---- */
+#dep-date { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+#dep-date .dep-verified { font-size: 13px; }
+@media (max-width: 640px) { #dep-date { align-items: flex-start; text-align: left; } }
+.departures td .sub.fee-note { font-weight: 600; }
+/* The decisive column is wider, the route narrower (C6). */
+@media (min-width: 641px) {
+  .results .departures th:nth-child(2) { width: 34%; }
+  .results .departures th:nth-child(3) { width: 24%; }
+  .results .departures th:nth-child(4) { width: 22%; }
+  .results .departures .route { white-space: normal; }
+  .results .departures .route .chip { white-space: nowrap; }
+}
+
+/* ---- "As last checked" replay (C3) ---- */
+.replay-box { margin: 8px 0 0; font-size: 14px; color: var(--grey-dark, #3D4654); }
+.replay-box[hidden] { display: none; }
+.replay-box label { font-weight: 600; cursor: pointer; }
+.replay-box input { width: 16px; height: 16px; vertical-align: -2px; margin: 0 4px 0 0; accent-color: var(--blue, #1F4FA3); }
+.replay-banner { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+  padding: 8px 16px; background: var(--ink, #1C2430); color: #fff; font-size: 15px; font-weight: 600; text-align: center; }
+.replay-banner[hidden] { display: none; }
+.replay-banner .replay-off { font: inherit; font-size: 14px; color: var(--ink, #1C2430); background: var(--yellow, #F2C12E); border: 0;
+  border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+
+/* ---- Receipt: blocked entry and replay date ---- */
+.receipt li.blocked { border-left: 4px solid var(--red, #B3261E); padding-left: 8px; margin-left: -12px; }
+.receipt li.blocked .blocked-head { color: var(--red, #B3261E); font-weight: 600; }
+.receipt li.blocked .receipt-reasons { margin: 2px 0 0; padding-left: 18px; color: var(--red, #B3261E); }
+.receipt-replay { margin: 0; padding: 6px 10px; background: var(--wash, #F6F8FB); border-left: 3px solid var(--ink, #1C2430); font-size: 14px; }
+.receipt-replay[hidden] { display: none; }
+
+/* ---- "See the N calls ↓" (C1) ---- */
+.jump-results { display: inline-flex; margin: 12px 0 0; font: inherit; font-size: 16px; font-weight: 800; color: #fff; background: var(--blue, #1F4FA3);
+  border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer; }
+.jump-results:hover { background: var(--blue-dark, #163A7A); }
+.jump-results.floating { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 40; box-shadow: 0 4px 16px rgba(28, 36, 48, .3); }
+.jump-results[hidden] { display: none; }
+
+@media (max-width: 860px) {
+  .summary-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .summary-list .sum-n { font-size: 24px; }
+  .summary-list .sum a { padding: 10px 12px; }
+  .departures tr.group-head { padding: 0; border-top: 0; }
+  .departures tr.group-head th { display: block; padding: 18px 0 6px; }
+  .jump-results { width: 100%; justify-content: center; }
+}
