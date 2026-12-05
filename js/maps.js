@@ -1,4 +1,4 @@
-// One travelling map. The camera follows the request: it starts on the entry node, widens as
+// One travelling map. The camera follows the request: it starts on the chosen start node, widens as
 // each trusted node is asked, and ends framing the whole route, out to Hamilton or Guangzhou
 // when the search goes that far. Places come from map/positions.json (percent of the Equal
 // Earth world frame); the land is map/travel.svg, drawn in the same projection.
@@ -246,8 +246,12 @@ export class Maps {
     return pp ? [pp[0] - 9, pp[1] - 7] : null;
   }
 
-  /** Clear the route and go back to the entry node before a new search. */
-  reset() {
+  /**
+   * Clear the route and go back to the start node before a new search.
+   *
+   * :param entryUrl: The network URL the search starts from (the visitor's choice).
+   */
+  reset(entryUrl) {
     cancelAnimationFrame(this.anim);
     if (this.viewBar) this.viewBar.hidden = true;
     this.drawn.clear();
@@ -265,9 +269,40 @@ export class Maps {
       const o = this.overlays.find((x) => x.node === id);
       if (o) o.priority = 0;
     }
-    const entry = this.config.nodes.find((n) => this.config.entry.startsWith(n.origins[0]) || n.origins.some((o) => this.config.entry.startsWith(o)));
-    const place = entry?.place && this.places[entry.place];
-    if (place?.world) this.fly(this.boxOf([this.pt(place.world)], 0.2, 70));
+    this.focusStart(entryUrl || this.config.entry, false, true);
+  }
+
+  /**
+   * Point the camera at the node the search starts from. A node with no place on the map (one
+   * the visitor typed in) gets the default view.
+   *
+   * :param entryUrl: The start node's network URL.
+   * :param instant: Jump without flying (first view of the page).
+   * :param close: Zoom to the start node itself, as a search begins.
+   */
+  focusStart(entryUrl, instant = false, close = false) {
+    if (!this.svg) return;
+    let origin = null;
+    try {
+      origin = new URL(entryUrl).origin;
+    } catch {
+      origin = null;
+    }
+    const node = origin && this.config.nodes.find((n) => n.origins.includes(origin));
+    const place = node?.place && this.places[node.place];
+    // Before a search the page shows the whole of Europe, where the live nodes are; a start
+    // outside that frame gets its own view. During a search reset() zooms to the start itself.
+    const at = place?.world ? this.pt(place.world) : null;
+    const h = this.home;
+    const inHome = at && at[0] >= h.x && at[0] <= h.x + h.w && at[1] >= h.y && at[1] <= h.y + h.h;
+    const box = !at ? this.home : close || !inHome ? this.boxOf([at], 0.2, 70) : this.home;
+    if (instant) {
+      cancelAnimationFrame(this.anim);
+      this.view = this.fitted(box);
+      this.apply();
+    } else {
+      this.fly(box);
+    }
   }
 
   /**
@@ -428,6 +463,12 @@ export class Maps {
     }
     const route = [...onRoute].map((n) => this.position(n, nodes)).filter(Boolean);
     this.views = { route: route.length ? this.boxOf(route, 0.2, 70) : null, all: all.length ? this.boxOf(all, 0.16, 70) : null };
+    if (!this.views.route && !this.views.all) {
+      // No stop has a place on the map (a start node the visitor typed in, skipped): keep the default view.
+      if (this.viewBar) this.viewBar.hidden = true;
+      this.fly(this.home);
+      return;
+    }
     this.showViewButtons();
     this.fly(this.views.route || this.views.all);
   }

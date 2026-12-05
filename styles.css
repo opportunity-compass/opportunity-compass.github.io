@@ -342,3 +342,12 @@ body > dialog button { margin-right: 8px; }
 .search-card .fields .topic-field { grid-column: 1 / -1; }
 .search-card .fields .topic-field input { max-width: 40rem; }
 .dialog-note { margin: 8px 0 0; }
+
+/* Where the search starts */
+.search-card .start-row { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.search-card .start-row [hidden] { display: none; }
+.search-card .start-row label { margin: 0; flex: 0 1 22rem; min-width: 220px; }
+.search-card .start-row #start-url-field { flex: 1 1 22rem; max-width: 34rem; }
+.search-card .start-row input { width: 100%; }
+.search-card .start-note { margin: 10px 0 0; max-width: 46rem; }
+.search-card .start-note.warn { color: var(--red); }

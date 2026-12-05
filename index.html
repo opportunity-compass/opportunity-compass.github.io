@@ -31,7 +31,7 @@
 
 <section class="hero" aria-labelledby="net-h">
   <div class="hero-head">
-    <h2 id="net-h">Start in Trento and follow the labs it trusts</h2>
+    <h2 id="net-h">Start at <span class="start-name">the University of Trento</span> and follow the labs it trusts</h2>
     <ul class="legend" aria-label="Map legend">
       <li><span class="lg live" aria-hidden="true"></span>Live node</li>
       <li><span class="lg partner" aria-hidden="true"></span>Partner on a public EU project page, not a node yet</li>
@@ -42,7 +42,7 @@
   <p id="map-status" class="muted" role="status"></p>
   <figure class="map-fig travel">
     <div id="travel-map" class="map-frame travel-frame"></div>
-    <figcaption>The map follows your request: it starts in Trento and widens as each lab passes it on to the labs it trusts, only after you agree. Grey dots are partners on two EU research networks, RESILIOUS and TANGO, that have no node yet. A list of all places is below the map for screen readers.</figcaption>
+    <figcaption>The map follows your request: it starts at <span class="start-name">the University of Trento</span> and widens as each node passes it on to the labs it trusts, only after you agree. Grey dots are partners on two EU research networks, RESILIOUS and TANGO, that have no node yet. A list of all places is below the map for screen readers.</figcaption>
   </figure>
   <details class="visually-hidden-details">
     <summary class="visually-hidden">All places on the map</summary>
@@ -84,6 +84,7 @@
           <option value="">Not saying</option>
           <option value="none">Not enrolled, or graduated</option>
           <option value="unitn" selected>University of Trento</option>
+          <option value="tudelft">TU Delft</option>
           <option value="other">Another university</option>
         </select>
         <span id="university-hint" class="hint">Some places are only for a university's own students. Checked here, never sent.</span>
@@ -93,10 +94,23 @@
         <span id="topic-hint" class="hint">Topics, separated by “or” or commas. Matched here, never sent.</span>
       </label>
       </div>
+      <div class="start-row">
+        <label>Start from
+          <select name="start" id="start-select" aria-describedby="start-note">
+            <option value="auto">Where you study now</option>
+            <option value="custom">Another node…</option>
+          </select>
+        </label>
+        <label id="start-url-field" hidden>Node's network address
+          <input name="startUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://lab.github.io/lab_networks" aria-describedby="start-url-hint">
+          <span id="start-url-hint" class="hint">An https address, as the node lists it in its links.</span>
+        </label>
+      </div>
       <div class="search-actions">
         <button type="submit" id="search-btn" class="btn-primary">Search the network</button>
         <p id="search-status" class="status" role="status" aria-live="polite"></p>
       </div>
+      <p id="start-note" class="hint start-note">Compass starts from the University of Trento, where you study.</p>
     </form>
     <p class="small muted">Eligibility is checked by code against each call's published rules, in this browser. The host university always has the final word.</p>
     <p class="small"><button type="button" id="forget-profile" class="link-btn">Forget my profile</button> <span id="profile-note" role="status"></span></p>
@@ -165,7 +179,7 @@
       <div id="model-pick-box" class="model-pick">
         <label for="model-pick">AI model the agents use</label>
         <select id="model-pick"></select>
-        <p id="model-pick-note" class="small muted" role="status">Every agent in the chain (Compass, Trento, Delft) runs on this model, with your key. If an answer ends in an error such as "LLM HTTP 502", the provider has trouble with that model: pick the other one and ask again.</p>
+        <p id="model-pick-note" class="small muted" role="status">Every agent in the chain (Compass and the nodes it asks) runs on this model, with your key. If an answer ends in an error such as "LLM HTTP 502", the provider has trouble with that model: pick the other one and ask again.</p>
       </div>
       <div id="agent-app">
         <div data-ns-slot="header"></div>

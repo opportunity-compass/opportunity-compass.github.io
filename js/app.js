@@ -1,6 +1,7 @@
 // Opportunity Compass page: profile, search, results, receipt. Code decides everything the
 // table shows; the assistant (site.js) only answers questions about calls found here.
-import { autoConsent, buildRows, crawl, publicCall, receiptDocument, searchCalls, localDate, requestText } from "./core.js";
+import { autoConsent, buildRows, chooseStart, crawl, nodeName, publicCall, receiptDocument, searchCalls, startNodes, localDate,
+  requestText } from "./core.js";
 import { parseCountries } from "./countries.js";
 import { Maps } from "./maps.js";
 
@@ -36,6 +37,7 @@ export class App {
 
   async start() {
     this.config = await (await fetch("config.json", { cache: "no-cache" })).json();
+    this.renderStartOptions();
     this.bindProfile();
     $("#search-btn").addEventListener("click", () => this.search());
     $("#profile-form").addEventListener("submit", (e) => { e.preventDefault(); this.search(); });
@@ -54,6 +56,7 @@ export class App {
     try {
       this.maps = new Maps({ map: $("#travel-map"), places: $("#place-list") }, this.config);
       await this.maps.load();
+      if (this.start?.url) this.maps.focusStart(this.start.url, true);
     } catch (error) {
       console.error("Maps could not load", error);
       $("#map-status").textContent = "The map could not load. Search still works.";
@@ -79,12 +82,79 @@ export class App {
     if (typeof saved.university === "string") form.university.value = saved.university;
     if (saved.hasPhd) form.querySelector(`input[name="phd"][value="${saved.hasPhd === "yes" ? "yes" : "no"}"]`).checked = true;
     if (typeof saved.topic === "string") form.topic.value = saved.topic;
-    form.addEventListener("input", () => {
+    if (typeof saved.start === "string" && [...form.start.options].some((o) => o.value === saved.start)) form.start.value = saved.start;
+    if (typeof saved.startUrl === "string") form.startUrl.value = saved.startUrl;
+    form.addEventListener("input", (event) => {
       this.saveProfile();
       this.checkCountries();
+      if (["university", "start", "startUrl"].includes(event.target?.name)) this.updateStart(event.target.name !== "startUrl");
       if (this.result) this.refreshResults();
     });
     this.checkCountries();
+    this.updateStart(false);
+  }
+
+  // ---------------- where the search starts (chosen here, never sent) ----------------
+
+  /** "Start from": the nodes in Compass's directory (never the test node), then "Another node…". */
+  renderStartOptions() {
+    const select = $("#start-select");
+    const custom = select.querySelector('option[value="custom"]');
+    select.querySelectorAll("optgroup").forEach((g) => g.remove());
+    const nodes = startNodes(this.config);
+    for (const [label, list] of [["Universities", nodes.filter((n) => n.kind === "university")], ["Labs", nodes.filter((n) => n.kind !== "university")]]) {
+      if (!list.length) continue;
+      const group = document.createElement("optgroup");
+      group.label = label;
+      for (const n of list) make("option", null, nodeName(n), group).value = n.id;
+      select.insertBefore(group, custom);
+    }
+  }
+
+  /**
+   * Work out the start node from the form, by code, and say in plain words where the search
+   * starts and why.
+   *
+   * :param moveMap: Fly the map to the new start.
+   */
+  updateStart(moveMap = true) {
+    const v = this.formValues();
+    const start = chooseStart(this.config, v);
+    this.start = start;
+    $("#start-url-field").hidden = v.start !== "custom";
+    const note = $("#start-note");
+    note.replaceChildren();
+    note.classList.toggle("warn", Boolean(start.error));
+    const auto = $("#start-select").querySelector('option[value="auto"]');
+    const fallback = chooseStart(this.config, { university: "" });
+    auto.textContent = start.how === "university" ? `Where you study now: ${start.name}` : `Default: ${fallback.name}`;
+    if (start.error) {
+      note.textContent = start.error;
+    } else if (start.how === "university") {
+      note.textContent = `Compass starts from ${start.inText}, where you study.`;
+    } else if (start.how === "default" && start.why === "no-node") {
+      note.append(`Your university has no node yet, so Compass starts from ${start.inText}. A lab or university can add one: see `);
+      const a = make("a", null, "Add your lab", note);
+      a.href = this.config.addNodeUrl || "https://github.com/SaraSopr/opportunity-compass/blob/main/ADD_YOUR_LAB.md";
+      a.target = "_blank";
+      a.rel = "noopener";
+      note.append(". You can also pick a node in Start from.");
+    } else if (start.how === "default") {
+      note.textContent = `Compass starts from ${start.inText}. Pick another node in Start from if you like.`;
+    } else if (!start.known) {
+      note.textContent = `Compass starts from ${start.name}. Compass does not know this node: only its own data vouches for it. It is not in Compass's directory, so its calls get no official-domain check, and Compass asks before contacting it.`;
+    } else {
+      note.textContent = `Compass starts from ${start.inText}.`;
+    }
+    const name = start.error ? "the node you choose" : start.inText;
+    for (const span of document.querySelectorAll(".start-name")) span.textContent = name;
+    if (!this.result?.nodes?.length) {
+      const h = $("#net-h");
+      h.replaceChildren("Start at ");
+      make("span", "start-name", name, h);
+      h.append(start.known || start.error ? " and follow the labs it trusts" : " and follow the nodes it trusts");
+    }
+    if (moveMap && start.url && !this.searching) this.maps?.focusStart(start.url);
   }
 
   formValues() {
@@ -95,6 +165,8 @@ export class App {
       hasPhd: form.querySelector('input[name="phd"]:checked')?.value || "",
       university: form.university.value,
       topic: form.topic.value,
+      start: form.start.value,
+      startUrl: form.startUrl.value,
     };
   }
 
@@ -117,8 +189,11 @@ export class App {
     form.countries.value = "";
     form.university.value = "";
     form.topic.value = "";
+    form.start.value = "auto";
+    form.startUrl.value = "";
     form.querySelectorAll('input[name="phd"]').forEach((r) => { r.checked = false; });
     this.checkCountries();
+    this.updateStart();
     if (this.result) this.refreshResults();
     $("#profile-note").textContent = "Profile cleared from this browser.";
   }
@@ -155,20 +230,29 @@ export class App {
 
   async search() {
     if (this.searching) return;
+    this.updateStart(false);
+    const start = this.start;
+    if (start.error) {
+      $("#search-status").textContent = `Check the start node: ${start.error}`;
+      $("#profile-form").startUrl.focus();
+      return;
+    }
     this.searching = true;
+    this.lastStart = { url: start.url, name: start.name, known: start.known };
     const button = $("#search-btn");
     button.disabled = true;
     button.textContent = "Searching…";
-    $("#search-status").textContent = "Starting at the entry node. You will be asked before each node is contacted.";
+    $("#search-status").textContent = `Starting at ${start.inText}. You will be asked before each node is contacted.`;
     this.saveProfile();
     this.allowAll = false;
-    this.maps?.reset();
+    this.maps?.reset(start.url);
     this.result = { nodes: [], items: [], blocked: [] };
     this.renderTable();
     const { BridgeTransport } = await import("./bridge-transport.js");
     try {
       const result = await crawl({
-        entry: this.config.entry,
+        entry: start.url,
+        entryKnown: start.known,
         transport: BridgeTransport,
         maxHops: this.config.maxHops,
         timeoutMs: this.config.nodeTimeoutMs,
@@ -213,21 +297,30 @@ export class App {
     $("#consent-origin").textContent = node.origin;
     const linkWord = { member: parent?.kind === "university" ? "one of its own labs" : "its university",
       partner: "an official partner university" }[node.linkKind] || "a trusted node";
+    const start = this.start || {};
+    const startWhy = { university: `It is ${start.inText}, where you study: your search starts here.`,
+      chosen: `You chose ${start.inText} as the start of this search.`,
+      custom: start.known ? `You chose ${start.inText} as the start of this search.` : "You typed in this node as the start of this search.",
+      default: `It is ${start.inText}, where Compass starts when your university has no node.` }[start.how]
+      || "It is where this search starts.";
     $("#consent-why").textContent = parent
       ? `${parent.label} lists it as ${linkWord}${node.linkRelation ? ` (“${node.linkRelation}”)` : ""}.`
-      : "It is the entry node Compass starts from.";
+      : startWhy;
     $("#consent-request").textContent = request;
     const warn = $("#consent-warning");
-    warn.hidden = !node.unverifiedLink;
-    warn.textContent = node.unverifiedLink
-      ? `${parent ? parent.label : "The referring node"} gives no public source for this link. Compass still checks what it returns, but checks cannot catch every scam: treat its calls with care.`
-      : "";
+    const careful = Boolean(node.unverifiedLink || node.unknownStart);
+    warn.hidden = !careful;
+    warn.textContent = node.unknownStart
+      ? "Compass does not know this node: only its own data vouches for it. It has no official domains in Compass's directory, so a declared fee is withheld. Compass still checks what it returns, but checks cannot catch every scam: treat its calls with care."
+      : node.unverifiedLink
+        ? `${parent ? parent.label : "The referring node"} gives no public source for this link. Compass still checks what it returns, but checks cannot catch every scam: treat its calls with care.`
+        : "";
     $("#consent-allow").textContent = `Contact ${node.label}`;
     // A link with no public source is asked about one by one, even after "contact every linked node".
     const allowAllButton = $("#consent-allow-all");
-    if (allowAllButton) allowAllButton.hidden = Boolean(node.unverifiedLink);
+    if (allowAllButton) allowAllButton.hidden = careful;
     const allowAllNote = document.querySelector("#consent-dialog .dialog-note");
-    if (allowAllNote) allowAllNote.hidden = Boolean(node.unverifiedLink);
+    if (allowAllNote) allowAllNote.hidden = careful;
     return new Promise((resolve) => {
       const done = () => {
         dialog.removeEventListener("close", done);
@@ -417,7 +510,7 @@ export class App {
   }
 
   downloadReceipt() {
-    const doc = receiptDocument(this.receipt);
+    const doc = receiptDocument(this.receipt, new Date(), this.lastStart || null);
     const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

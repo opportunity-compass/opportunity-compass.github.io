@@ -12,6 +12,7 @@
       "place": "trento",
       "short": "UniTrento",
       "org": "University of Trento",
+      "name": "University of Trento",
       "network": "unitn_networks",
       "officialDomains": [
         "unitn.it"
@@ -25,6 +26,7 @@
       "place": "trento",
       "short": "Trento",
       "org": "DISI lab",
+      "name": "Trento DISI lab",
       "labelSide": "left",
       "network": "trento_networks",
       "labelDy": 7,
@@ -40,6 +42,7 @@
       "place": "delft",
       "short": "Delft",
       "org": "Lab node",
+      "name": "TU Delft lab",
       "labelSide": "right",
       "network": "delft_networks",
       "labelDy": -12,
@@ -55,6 +58,7 @@
       "place": null,
       "short": "Global Elite Scholarships",
       "org": "Test node with no address",
+      "test": true,
       "marker": {
         "europe": {
           "x": 39.47,
@@ -84,5 +88,6 @@
       "label": "Deadline Desk",
       "why": "Another challenge site, run by another team: open contests and hackathons. Compass's assistant asks it only about those."
     }
-  ]
+  ],
+  "addNodeUrl": "https://github.com/SaraSopr/opportunity-compass/blob/main/ADD_YOUR_LAB.md"
 }
