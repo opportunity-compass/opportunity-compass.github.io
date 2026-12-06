@@ -565,7 +565,8 @@ export class Maps {
     }
     this.routes.querySelectorAll(".seg.halo").forEach((h) => h.remove());
     this.routes.querySelectorAll(".seg.route").forEach((s) => {
-      const halo = el("path", { d: partial(s.curve, 1), class: "seg halo" });
+      const halo = el("path", { d: partial(s.curve, 1), class: "seg halo", "data-to": s.dataset.to });
+      halo.curve = s.curve;
       this.routes.prepend(halo);
     });
     // End on the answer. "Your route" is the path to the farthest stop with matching calls (the
@@ -574,7 +575,7 @@ export class Maps {
     const all = nodes.map((n) => this.position(n, nodes)).filter(Boolean);
     const path = this.routePath(nodes, matchCount);
     const route = path.map((n) => this.position(n, nodes)).filter(Boolean);
-    this.views = { route: route.length ? this.boxOf(route, 0.1, 70) : null, all: all.length ? this.boxOf(all, 0.16, 70) : null };
+    this.views = { route: route.length ? this.routeBox(route) : null, all: all.length ? this.boxOf(all, 0.16, 70) : null };
     this.drawStops(path, nodes);
     if (!this.views.route && !this.views.all) {
       // No stop has a place on the map (a start node the visitor typed in, skipped): keep the default view.
@@ -586,6 +587,20 @@ export class Maps {
     this.showViewButtons();
     this.setMode(this.views.route ? "route" : "all");
     this.fly(this.views.route || this.views.all);
+  }
+
+  /** The route's camera box: generous top pad, plus a pixel margin so no badge sits on the frame edge. */
+  routeBox(points) {
+    const f = this.fitted(this.boxOf(points, 0.18, 70));
+    const k = f.w / Math.max(this.root.map.clientWidth, 1);
+    const m = 14 * k;
+    return { x: f.x - m, y: f.y - m, w: f.w + 2 * m, h: f.h + 2 * m };
+  }
+
+  /** Say what the map shows now, for screen readers (the polite region #map-status). */
+  announce(text) {
+    const status = document.querySelector("#map-status");
+    if (status) status.textContent = text;
   }
 
   /** The crawl nodes from the start to the farthest stop with matching calls, in order. */
@@ -647,8 +662,10 @@ export class Maps {
     }
     // Segments on the path get the strongest line, also in the inset.
     for (const s of stops) {
-      const seg = this.routes.querySelector(`.seg[data-to="${CSS.escape(s.node.base)}"]:not(.halo)`);
-      if (seg) { seg.classList.add("on-path"); this.routeSegs.push(seg); }
+      for (const seg of this.routes.querySelectorAll(`.seg[data-to="${CSS.escape(s.node.base)}"]`)) {
+        seg.classList.add("on-path");
+        this.routeSegs.push(seg);
+      }
     }
 
     // The chips under the map: "UniTrento › Trento › … › Hamilton"; a chip flies to its stop.
@@ -670,6 +687,7 @@ export class Maps {
         this.markView(null);
         b.setAttribute("aria-current", "location");
         this.fly(this.boxOf([s.at], 0.2, 70));
+        this.announce(`Showing stop ${s.n} of ${stops.length}: ${s.node.label}`);
       });
     });
     this.under.prepend(this.chipBar);
@@ -689,7 +707,7 @@ export class Maps {
       el("rect", { x: box.x - box.w, y: box.y - box.h, width: 3 * box.w, height: 3 * box.h, class: "sea" }, svg);
       el("use", { href: "#travel-world" }, svg);
       for (const seg of this.routeSegs) {
-        if (!seg.curve) continue;
+        if (!seg.curve || seg.classList.contains("halo")) continue;
         el("path", { d: partial(seg.curve, 1), class: "seg halo" }, svg);
         el("path", { d: partial(seg.curve, 1), class: "seg ok route" }, svg);
       }
@@ -704,6 +722,7 @@ export class Maps {
         this.setMode("route");
         this.markView(null);
         this.fly(this.boxOf(near.map((g) => g.at), 0.3, 40));
+        this.announce(`Showing the European stops, ${nums[0]} to ${nums[nums.length - 1]}`);
       });
       this.inset = inset;
       this.insetNear = near;
@@ -759,6 +778,8 @@ export class Maps {
           this.setMode(key);
           this.fly(this.views[key]);
           this.markView(key);
+          const n = this.badges.reduce((t, g) => t + g.stops.length, 0);
+          this.announce(key === "route" ? `Showing your route: ${n} stop${n === 1 ? "" : "s"}, other nodes dimmed` : "Showing the whole search: every node that was asked");
         });
       }
     }

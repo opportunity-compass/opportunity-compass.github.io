@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-05",
+  "generated": "2026-12-06",
   "about": "Texts written to test the checks by AI review agents: separate model instances told to act as strict hackathon judges, who did not write the rules. Rounds 2 and 3 were used to improve the rules. Round 4 was written after the last rule change; its first-contact result is kept, and some of its phrases were fixed afterwards (marked fixed_after). Numbers are recomputed from the code by compass/tools/eval-checks.mjs.",
   "rounds": [
     {

@@ -49,6 +49,8 @@ export class App {
     this.receipt = [];
     this.selectedId = null;
     this.searching = false;
+    this.tryBackup = null; // the visitor's own countries while the "Try" profile is on (C-5)
+    this.trySearched = false;
     this.replay = false; // "as last checked": verdicts as of the nodes' latest check date
     this.replayOffer = null; // {date, closed} when the replay is worth offering
     this.sharedVerified = null; // the "node says it checked…" line, when every row says the same
@@ -110,6 +112,8 @@ export class App {
     if (typeof saved.start === "string" && [...form.start.options].some((o) => o.value === saved.start)) form.start.value = saved.start;
     if (typeof saved.startUrl === "string") form.startUrl.value = saved.startUrl;
     form.addEventListener("input", (event) => {
+      // Typing in the countries field makes the "Try" profile the visitor's own.
+      if (event.target?.name === "countries" && this.tryBackup !== null) this.endTry();
       this.saveProfile();
       this.checkCountries();
       if (["university", "start", "startUrl"].includes(event.target?.name)) this.updateStart(event.target.name !== "startUrl");
@@ -147,6 +151,13 @@ export class App {
     const start = chooseStart(this.config, v);
     this.start = start;
     $("#start-url-field").hidden = v.start !== "custom";
+    // Tie a start-address error to the field itself (M5).
+    const urlField = $("#profile-form").startUrl;
+    const bad = Boolean(start.error) && v.start === "custom";
+    urlField.setAttribute("aria-invalid", String(bad));
+    const described = (urlField.getAttribute("aria-describedby") || "").split(/\s+/).filter((x) => x && x !== "start-note");
+    if (bad) described.push("start-note");
+    urlField.setAttribute("aria-describedby", described.join(" "));
     const note = $("#start-note");
     note.replaceChildren();
     note.classList.toggle("warn", Boolean(start.error));
@@ -191,9 +202,15 @@ export class App {
     };
   }
 
-  saveProfile() {
+  /**
+   * :param fromSearch: Saving because the visitor pressed Search. The "Try" profile (C-5) is
+   *   saved only then; until then the stored countries stay the visitor's own.
+   */
+  saveProfile(fromSearch = false) {
+    const values = this.formValues();
+    if (this.tryBackup !== null && !fromSearch && !this.trySearched) values.countries = this.tryBackup;
     try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(this.formValues()));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(values));
     } catch {
       // Private mode: the profile stays in page memory only.
     }
@@ -213,6 +230,7 @@ export class App {
     form.start.value = "auto";
     form.startUrl.value = "";
     form.querySelectorAll('input[name="phd"]').forEach((r) => { r.checked = false; });
+    this.endTry();
     this.checkCountries();
     this.updateStart();
     if (this.result) this.refreshResults();
@@ -226,6 +244,66 @@ export class App {
       ? `Not recognised: ${parsed.unknown.join(", ")}. Use country names, such as Italy.`
       : "Country names, separated by commas.";
     hint.classList.toggle("warn", parsed.unknown.length > 0);
+  }
+
+  // ---------------- a second profile, to show the eligibility rules at work (C-5) ----------------
+
+  /** "Try: same topic, lived in the Netherlands", next to Forget my profile. */
+  renderTryLink() {
+    let button = $("#try-profile");
+    if (!button) {
+      const forget = $("#forget-profile");
+      if (!forget) return;
+      button = make("button", "link-btn try-profile", "");
+      button.type = "button";
+      button.id = "try-profile";
+      forget.after(" ", button);
+      button.addEventListener("click", () => (this.tryBackup === null ? this.startTry() : this.endTry(true)));
+    }
+    button.textContent = this.tryBackup === null ? "Try: same topic, lived in the Netherlands" : "Back to my profile";
+  }
+
+  /** Fill the countries with Italy and the Netherlands and re-check the found calls here, no new crawl. */
+  startTry() {
+    const form = $("#profile-form");
+    const openBefore = new Set(this.rows.matching.filter((r) => r.assessment.verdict !== "not").map((r) => r.id));
+    this.tryBackup = form.countries.value;
+    this.trySearched = false;
+    form.countries.value = "Italy, Netherlands";
+    this.checkCountries();
+    this.renderTryLink();
+    let flipped = 0;
+    if (this.result && !this.searching) {
+      this.refreshResults();
+      flipped = this.rows.matching.filter((r) => r.assessment.verdict === "not" && openBefore.has(r.id)).length;
+    }
+    $("#profile-note").textContent = this.result
+      ? `Trying "Italy, Netherlands" on the calls already found, without a new search (not saved). ${flipped
+        ? `${plural(flipped, "call")} ${flipped === 1 ? "is" : "are"} no longer open to you.`
+        : "No call changes."}`
+      : `Trying "Italy, Netherlands" (not saved until you search).`;
+  }
+
+  /**
+   * Leave the "Try" profile.
+   *
+   * :param restore: Put the visitor's own countries back (else keep what is in the field).
+   */
+  endTry(restore = false) {
+    if (this.tryBackup === null) return;
+    const form = $("#profile-form");
+    const own = this.tryBackup;
+    const saved = this.trySearched;
+    this.tryBackup = null;
+    this.trySearched = false;
+    if (restore) {
+      form.countries.value = own;
+      this.checkCountries();
+      if (saved) this.saveProfile();
+      if (this.result && !this.searching) this.refreshResults();
+      $("#profile-note").textContent = "Back to your profile.";
+    }
+    this.renderTryLink();
   }
 
   /** The profile as the eligibility code reads it. Never leaves this browser. */
@@ -259,20 +337,32 @@ export class App {
       return;
     }
     this.searching = true;
+    // Before the first search package D shows "how it works" in place of the empty results.
+    document.body.classList.add("searched");
     this.lastStart = { url: start.url, name: start.name, known: start.known, inText: start.inText };
     this.replay = false;
     this.hideJump();
     // Keep the travelling map in view during the crawl (C1).
     this.showMap(true);
     const button = $("#search-btn");
-    button.disabled = true;
+    // aria-disabled, not disabled: a disabled button drops focus to <body> (S1).
+    button.setAttribute("aria-disabled", "true");
     button.textContent = "Searching…";
     $("#search-status").textContent = `Starting at ${start.inText}. You will be asked before each node is contacted.`;
-    this.saveProfile();
+    this.saveProfile(true);
+    if (this.tryBackup !== null) this.trySearched = true;
     this.allowAll = false;
     this.maps?.reset(start.url);
     this.result = { nodes: [], items: [], blocked: [] };
     this.renderTable();
+    const receiptStart = this.receipt.length;
+    // #map-status says what is happening while the crawl runs; package A writes it after finish().
+    const mapStatus = $("#map-status");
+    const progress = (text) => {
+      const made = this.receipt.slice(receiptStart).filter((r) => r.kind === "search" && r.consent === "allowed").length;
+      mapStatus.textContent = `${text} ${made ? `${plural(made, "request")} made so far.` : ""}`.trim();
+    };
+    progress(`Asking ${start.name}…`);
     const { BridgeTransport } = await import("./bridge-transport.js");
     try {
       const result = await crawl({
@@ -291,23 +381,34 @@ export class App {
             this.maps?.update(event.node, this.result.nodes);
             const n = event.node;
             const say = { asking: `Asking ${n.label}…`, live: `${n.label} answered.`, blocked: `${n.label} blocked.`,
-              "no-response": `${n.label} didn't respond.`, skipped: `${n.label} skipped.` }[n.state];
-            if (say) $("#search-status").textContent = say;
+              "no-response": `${n.label} did not answer.`, skipped: `${n.label} skipped.` }[n.state];
+            if (say) {
+              $("#search-status").textContent = say;
+              progress(say);
+            }
             this.renderReceipt();
           }
         },
       });
       this.result = result;
       this.searching = false;
+      mapStatus.textContent = "";
       this.refreshResults();
       this.showJump();
     } catch (error) {
       console.error("Search failed", error);
+      mapStatus.textContent = "";
       $("#search-status").textContent = "The search stopped because of an error. Try again.";
     } finally {
       this.searching = false;
-      button.disabled = false;
+      button.removeAttribute("aria-disabled");
       button.textContent = "Search the network";
+      // Focus never falls back to <body> (S1): the jump button when results are shown, else Search.
+      const active = document.activeElement;
+      if (!active || active === document.body || active === button || active.closest?.("dialog")) {
+        const jump = $("#jump-results");
+        (jump && !jump.hidden ? jump : button).focus({ preventScroll: true });
+      }
     }
   }
 
@@ -345,6 +446,8 @@ export class App {
         : "";
     // Package D styles .careful: Skip becomes the primary button, Allow a red-outline "Contact anyway" (via CSS).
     dialog.classList.toggle("careful", careful);
+    // A careful prompt is a warning the visitor must answer (S4); package D adds aria-describedby.
+    if (careful) dialog.setAttribute("role", "alertdialog"); else dialog.removeAttribute("role");
     $("#consent-allow").textContent = `Contact ${node.label}`;
     // A link with no public source is asked about one by one, even after "contact every linked node".
     const allowAllButton = $("#consent-allow-all");
@@ -383,8 +486,57 @@ export class App {
       const all = [...this.rows.matching];
       this.maps.finish(this.result.nodes, (base) => all.filter((r) => r.nodeBase === base).length, this.result.partners || []);
     }
+    $("#search-status").textContent = this.doneText();
+  }
+
+  /** Nodes that were asked (the visitor agreed) and gave no answer (S5). */
+  failedNodes() {
+    return (this.result?.nodes || []).filter((n) => n.state === "no-response");
+  }
+
+  /** "1 node did not answer (London)", or "" when every node asked answered. */
+  failedText() {
+    const failed = this.failedNodes();
+    if (!failed.length) return "";
+    const names = failed.map((n) => n.label);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+    return `${plural(failed.length, "node")} did not answer (${list})`;
+  }
+
+  /**
+   * When no node returned anything, say so, and why: "0 calls on your topic" would be false (S5).
+   *
+   * :return: The sentence, or null when at least one node was read.
+   */
+  nothingReadText() {
+    const nodes = this.result?.nodes || [];
+    if (!this.result || this.searching || nodes.some((n) => n.state === "live" || n.state === "blocked")) return null;
+    const entry = nodes[0];
+    if (!entry) return "Nothing was read: no node was contacted";
+    if (entry.state === "no-response") return `Nothing was read: ${entry.label} did not answer`;
+    if (entry.state === "skipped") return `Nothing was read: you skipped ${entry.label}`;
+    return `Nothing was read from ${entry.label}`;
+  }
+
+  /** True when the topic field is empty, so every call counts as on the topic (M4). */
+  noTopic() {
+    return !String(this.formValues().topic || "").trim();
+  }
+
+  doneText() {
+    const nothing = this.nothingReadText();
+    if (nothing) {
+      return this.failedNodes().length
+        ? `${nothing}. Try again later, or pick another node in Start from.`
+        : `${nothing}.`;
+    }
     const n = this.rows.matching.length;
-    $("#search-status").textContent = `Done. ${n} call${n === 1 ? "" : "s"} on your topic, ${this.result.blocked.length} blocked.`;
+    const failed = this.failedText();
+    const blocked = `${this.result.blocked.length} blocked`;
+    if (this.noTopic()) {
+      return `Done. No topic given: showing every call found. ${plural(n, "call")}, ${blocked}${failed ? `, ${failed}` : ""}.`;
+    }
+    return `Done. ${plural(n, "call")} on your topic, ${blocked}${failed ? `, ${failed}` : ""}.`;
   }
 
   /** True when the form now names another start than the one the shown results came from. */
@@ -423,15 +575,26 @@ export class App {
       if (!this.searching) this.renderStartHeading();
       return;
     }
+    const nothing = this.nothingReadText();
+    if (nothing) {
+      h.textContent = nothing;
+      return;
+    }
+    const failed = this.failedNodes().length;
+    const failedTail = failed ? `; ${plural(failed, "node")} did not answer` : "";
     const withMatch = nodes.filter((n) => this.rows.matching.some((r) => r.nodeBase === n.base));
     if (!withMatch.length) {
-      h.textContent = `No calls on your topic within ${NUMBERS[this.config.maxHops]} stops`;
+      // "Within four stops" is only true when every node asked answered (S5).
+      const answered = nodes.filter((n) => n.state === "live" || n.state === "blocked").length;
+      h.textContent = failed
+        ? `No calls on your topic in the ${plural(answered, "node")} that answered${failedTail}`
+        : `No calls on your topic within ${NUMBERS[this.config.maxHops]} stops`;
       return;
     }
     const far = withMatch.reduce((a, b) => (b.hop > a.hop ? b : a));
-    h.textContent = far.hop === 0
+    h.textContent = (far.hop === 0
       ? `${far.label} has calls on your topic`
-      : `Your request went from ${nodes[0].label} to ${far.label} in ${NUMBERS[far.hop] || far.hop} stop${far.hop === 1 ? "" : "s"}`;
+      : `Your request went from ${nodes[0].label} to ${far.label} in ${NUMBERS[far.hop] || far.hop} stop${far.hop === 1 ? "" : "s"}`) + failedTail;
   }
 
   // ---------------- results chrome: summary, replay, jump button ----------------
@@ -450,7 +613,10 @@ export class App {
       strip.hidden = true;
       tableWrap.before(strip);
     }
+    // aria-label needs a role to be read on a div (M2).
+    strip.setAttribute("role", "region");
     strip.setAttribute("aria-label", "Summary of your search");
+    strip.addEventListener("click", (e) => this.followSummaryLink(e));
     // The blocked card sits directly under the summary strip (C4).
     const blocked = $("#blocked");
     if (blocked && strip.nextElementSibling !== blocked) strip.after(blocked);
@@ -488,22 +654,30 @@ export class App {
       off.addEventListener("click", () => this.setReplay(false));
       document.body.prepend(banner);
     }
-    // "See the N calls" after the crawl (C1).
-    if (!$("#jump-results")) {
-      // Right under the map, which is in view when the crawl ends.
+    // Under the map, which is in view when the crawl ends: the jump button and a one-line copy
+    // of the summary strip, so the answer is on screen without scrolling (C1).
+    if (!$("#summary-mini")) {
+      const mini = document.createElement("div");
+      mini.id = "summary-mini";
+      mini.className = "summary-mini";
+      mini.hidden = true;
       const fig = $("#travel-map")?.closest("figure");
-      const jump = make("button", fig ? "jump-results" : "jump-results floating", "");
-      if (fig) fig.after(jump); else document.body.append(jump);
+      if (fig) fig.after(mini); else document.body.append(mini);
+      const jump = make("button", fig ? "jump-results" : "jump-results floating", "", mini);
       jump.type = "button";
       jump.id = "jump-results";
       jump.hidden = true;
       jump.addEventListener("click", () => {
-        this.hideJump();
         const target = $("#results");
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: "start", behavior: this.reducedMotion() ? "auto" : "smooth" });
       });
+      const list = make("ul", "mini-list", null, mini);
+      list.id = "summary-mini-list";
+      list.setAttribute("aria-label", "Summary of your search");
+      mini.addEventListener("click", (e) => this.followSummaryLink(e));
     }
+    this.renderTryLink();
     // The receipt is a link target of the summary strip.
     const receipt = document.querySelector(".receipt-box");
     if (receipt && !receipt.id) receipt.id = "receipt";
@@ -513,12 +687,39 @@ export class App {
       p.hidden = true;
       $("#receipt-list").before(p);
     }
-    addEventListener("hashchange", () => this.openReceiptIfTarget());
+    addEventListener("hashchange", () => this.goToTarget(location.hash, false));
   }
 
-  openReceiptIfTarget() {
-    const receipt = document.querySelector(".receipt-box");
-    if (receipt && location.hash === `#${receipt.id}`) receipt.open = true;
+  /** A summary link moves focus to its target, not only the scroll position (M3). */
+  followSummaryLink(event) {
+    const a = event.target.closest?.("a[href^='#']");
+    if (!a) return;
+    const hash = a.getAttribute("href");
+    if (!document.getElementById(hash.slice(1))) return;
+    event.preventDefault();
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    this.goToTarget(hash, true);
+  }
+
+  /**
+   * Scroll to an in-page target and focus it: a row's first link, a section's heading, the
+   * receipt's summary (opening the receipt), else the element itself.
+   */
+  goToTarget(hash, scroll = true) {
+    const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    if (!el) return;
+    let focus = el;
+    if (el.tagName === "DETAILS") {
+      el.open = true;
+      focus = el.querySelector("summary") || el;
+    } else if (el.tagName === "TR") {
+      focus = el.querySelector("a[href]") || el;
+    } else if (el.tagName === "SECTION") {
+      focus = el.querySelector("h2, h3") || el;
+    }
+    if (!focus.matches("a[href], button, input, select, textarea, summary, [tabindex]")) focus.setAttribute("tabindex", "-1");
+    if (scroll) el.scrollIntoView({ block: "start", behavior: this.reducedMotion() ? "auto" : "smooth" });
+    focus.focus({ preventScroll: true });
   }
 
   /**
@@ -538,14 +739,20 @@ export class App {
   showJump() {
     const jump = $("#jump-results");
     if (!jump) return;
+    const open = this.rows.matching.filter((r) => r.assessment.verdict !== "not").length;
     const n = this.rows.matching.length;
-    jump.textContent = n ? `See the ${plural(n, "call")} ↓` : "See the results ↓";
+    jump.textContent = this.nothingReadText() ? "See what happened ↓"
+      : open ? `See your ${open} open call${open === 1 ? "" : "s"} ↓`
+        : n ? `See the ${plural(n, "call")} ↓` : "See the results ↓";
     jump.hidden = false;
+    this.renderSummary();
   }
 
   hideJump() {
     const jump = $("#jump-results");
     if (jump) jump.hidden = true;
+    const mini = $("#summary-mini");
+    if (mini) mini.hidden = true;
   }
 
   /**
@@ -602,6 +809,8 @@ export class App {
     const strip = $("#summary-strip");
     if (!strip) return;
     strip.replaceChildren();
+    const miniList = $("#summary-mini-list");
+    miniList?.replaceChildren();
     if (!this.result || this.searching) {
       strip.hidden = true;
       return;
@@ -612,25 +821,49 @@ export class App {
     const not = matching.length - open.length;
     const toCheck = open.filter((r) => r.assessment.verdict === "check").length;
     const blockedNodes = this.blockedNodes();
+    const failed = this.failedNodes();
+    const nothing = this.nothingReadText();
     const sent = this.receipt.filter((r) => r.consent === "allowed" || r.consent === "sent").length;
     const receiptId = document.querySelector(".receipt-box")?.id || "receipt";
-    const list = make("ul", "summary-list", null, strip);
-    const add = (cls, n, text, href, sub) => {
+    const list = make("ul", `summary-list${nothing || failed.length ? " has-failed" : ""}`, null, strip);
+    const add = (cls, n, text, href, sub, mini = text) => {
       const li = make("li", `sum sum-${cls}${n ? "" : " zero"}`, null, list);
       const a = make("a", null, null, li);
       a.href = href;
       make("strong", "sum-n", String(n), a);
       make("span", "sum-t", text, a);
       if (sub) make("span", "sum-sub", sub, a);
+      if (miniList) {
+        const ma = make("a", null, null, make("li", `mini-${cls}${n ? "" : " zero"}`, null, miniList));
+        ma.href = href;
+        make("b", null, String(n), ma);
+        ma.append(` ${mini}`);
+      }
       return a;
     };
-    add("open", open.length, "open to you", open.length ? "#calls-open" : "#dep-h",
-      toCheck ? `${toCheck} to check on the call page` : null);
-    add("not", not, "not open to you", not ? "#calls-not" : "#dep-h");
-    add("blocked", blockedNodes.length, blockedNodes.length === 1 ? "node blocked" : "nodes blocked",
-      blockedNodes.length || this.result.blocked.length ? "#blocked" : "checks.html");
-    add("receipt", sent, `${sent === 1 ? "request" : "requests"}, profile sent to no one`, `#${receiptId}`)
-      .addEventListener("click", () => { const r = document.querySelector(".receipt-box"); if (r) r.open = true; });
+    // When nothing was read there are no counts of calls to give: "0 open" would be false (S5).
+    if (!nothing) {
+      add("open", open.length, "open to you", open.length ? "#calls-open" : "#dep-h",
+        toCheck ? `${toCheck} to check on the call page` : null);
+      add("not", not, "not open to you", not ? "#calls-not" : "#dep-h", null, "not open");
+      add("blocked", blockedNodes.length, blockedNodes.length === 1 ? "node blocked" : "nodes blocked",
+        blockedNodes.length || this.result.blocked.length ? "#blocked" : "checks.html", null, "blocked");
+    }
+    if (failed.length) {
+      add("failed", failed.length, failed.length === 1 ? "node did not answer" : "nodes did not answer", `#${receiptId}`,
+        failed.map((n) => n.label).join(", "), failed.length === 1 ? `did not answer (${failed[0].label})` : "did not answer");
+    }
+    add("receipt", sent, `${sent === 1 ? "request" : "requests"}, profile sent to no one`, `#${receiptId}`);
+    this.placeMini();
+  }
+
+  /** The mini summary sits right under the map's route chips (.map-under, made by maps.js). */
+  placeMini() {
+    const mini = $("#summary-mini");
+    if (!mini) return;
+    const under = $("#travel-map")?.closest("figure")?.querySelector(":scope > .map-under");
+    if (under && mini.previousElementSibling !== under) under.after(mini);
+    mini.hidden = !this.result || this.searching || $("#jump-results")?.hidden !== false;
   }
 
   /** Nodes Compass did not show: hostile, or skipped because the link had no public source. */
@@ -653,7 +886,8 @@ export class App {
     td.colSpan = 5;
     make("strong", null, "No call matches your topic in this network yet.", td);
     const list = asked.length > 1 ? `${asked.slice(0, -1).join(", ")} and ${asked.at(-1)}` : asked[0] || "no lab";
-    make("p", null, `Compass asked ${asked.length} lab${asked.length === 1 ? "" : "s"} (${list}) and checked ${seenCount} call${seenCount === 1 ? "" : "s"}. Try a broader topic, or look at the calls seen on the way below.`, td);
+    const failed = this.failedText();
+    make("p", null, `Compass asked ${asked.length} lab${asked.length === 1 ? "" : "s"} (${list}) and checked ${seenCount} call${seenCount === 1 ? "" : "s"}.${failed ? ` ${failed.charAt(0).toUpperCase()}${failed.slice(1)}, so its calls were not read.` : ""} Try a broader topic, or look at the calls seen on the way below.`, td);
     const grow = make("p", null, "The network grows one lab at a time. If your lab or supervisor has open positions, they can publish a node with the open-source kit", td);
     if (this.config.kitUrl) {
       grow.append(": ");
@@ -681,22 +915,27 @@ export class App {
     let best = null;
     for (const [text, n] of count) if (!best || n > best.n) best = { text, n };
     if (!best || best.n * 2 < rows.length) return null;
-    return { text: best.text, all: best.n === rows.length };
+    const date = rows.find((r) => r.verified?.text === best.text)?.item.last_verified?.slice(0, 10) || "";
+    return { text: best.text, all: best.n === rows.length, date };
   }
 
   renderDepDate() {
     const date = $("#dep-date");
     date.replaceChildren();
+    // An empty topic matches every call: say so rather than call them all "on your topic" (M4).
+    const noTopic = Boolean(this.result) && this.noTopic();
+    $("#dep-h").textContent = noTopic ? "Calls on any topic" : "Calls on your topic";
+    if (noTopic) make("span", "dep-notopic", "No topic given: showing every call found.", date);
     const on = this.replay && this.replayOffer;
     make("span", null, on
       ? `Countdown from ${dayText(this.replayOffer.date)}, the day the nodes last checked their calls (not today)`
       : `Countdown from today, ${dayText(localDate())}`, date);
     const shared = this.sharedVerified;
     if (shared) {
-      const when = /page (.+)$/.exec(shared.text)?.[1] || "";
+      // An absolute date, not "8 days ago" (C-3).
       const many = this.rows.matching.length > 1;
-      const who = shared.all ? (many ? "The nodes say they" : "The node says it") : "Unless a row says otherwise, the nodes say they";
-      make("span", "dep-verified", `${who} checked ${many ? "these calls" : "this call"} against the call's page${when ? ` ${when}` : ""}.`, date);
+      const who = shared.all ? (many ? "Nodes report" : "The node reports") : "Unless a row says otherwise, nodes report";
+      make("span", "dep-verified", `${who} checking ${many ? "these calls" : "this call"} against the call's page on ${dayText(shared.date)}.`, date);
     }
   }
 
@@ -713,7 +952,15 @@ export class App {
       make("td", null, "Fill in your profile and press Search the network.", tr).colSpan = 5;
     } else if (!matching.length && !seen.length && !this.searching) {
       const tr = make("tr", "empty", null, body);
-      make("td", null, "No calls were received.", tr).colSpan = 5;
+      const nothing = this.nothingReadText();
+      const td = make("td", null, null, tr);
+      td.colSpan = 5;
+      if (nothing && this.failedNodes().length) {
+        make("strong", null, `${nothing}.`, td);
+        make("p", null, "Compass has no calls to show, not because there are none. The node may be down or slow: try again later, or pick another node in Start from.", td);
+      } else {
+        td.textContent = nothing ? `${nothing}. No calls were received.` : "No calls were received.";
+      }
     } else if (!matching.length && seen.length) {
       this.renderNoMatch(body, seen.length);
     }
@@ -746,8 +993,12 @@ export class App {
     make("strong", attention ? "soon" : null, row.countdown, td1);
     const display = it.deadline === null ? "No fixed deadline" : String(it.deadline_display || it.deadline || "");
     const cut = display.indexOf(" (");
-    make("span", "sub", cut > 0 ? display.slice(0, cut) : display, td1);
-    if (cut > 0) make("span", "sub", display.slice(cut + 2, -1), td1);
+    // The time zone sits on the date line (C-3).
+    const dateLine = make("span", "sub date-line", cut > 0 ? display.slice(0, cut) : display, td1);
+    if (cut > 0) {
+      dateLine.append(" ");
+      make("span", "tz", display.slice(cut + 2, -1), dateLine);
+    }
     const td2 = make("td", null, null, tr);
     make("strong", null, String(it.title), td2);
     const host = it.host && typeof it.host === "object" ? [it.host.org, it.host.country].filter(Boolean).join(", ") : "";
@@ -757,25 +1008,33 @@ export class App {
     make("span", "sub", [host, typeText]
       .filter(Boolean).join(". "), td2);
     if (row.verified && row.verified.text !== this.sharedVerified?.text) {
+      const on = /^\d{4}-\d{2}-\d{2}/.test(String(it.last_verified || "")) ? dayText(it.last_verified) : "";
+      const text = row.verified.days >= 0 && on ? `The node reports checking this against the call's page on ${on}` : row.verified.text;
       make("span", row.verified.stale ? "sub stale" : "sub checked", row.verified.stale
-        ? `${row.verified.text}: confirm on the call's page`
-        : row.verified.text, td2);
+        ? `${text}: confirm on the call's page`
+        : text, td2);
     }
     const td3 = make("td", "route", null, tr);
     td3.setAttribute("aria-label", `Reached via ${row.path.join(", then ")}`);
-    row.path.forEach((stop, i) => {
-      if (i) make("span", "sep", "›", td3).setAttribute("aria-hidden", "true");
-      make("span", "chip", stop, td3);
-    });
     const from = this.result?.nodes?.find((n) => n.base === row.nodeBase);
-    if (from?.membership) {
-      const text = {
-        verified: `${from.label} is listed by ${from.memberOfLabel} as one of its labs`,
-        "not-listed": `${from.label} says it belongs to ${from.memberOf.name}, which does not list it`,
-        unchecked: `${from.label} says it belongs to ${from.memberOf.name} (not checked in this search)`,
-      }[from.membership];
-      make("span", `sub membership ${from.membership}`, text, td3);
-    }
+    const membership = from?.membership ? {
+      verified: `${from.label} is listed by ${from.memberOfLabel} as one of its labs`,
+      "not-listed": `${from.label} says it belongs to ${from.memberOf.name}, which does not list it`,
+      unchecked: `${from.label} says it belongs to ${from.memberOf.name} (not checked in this search)`,
+    }[from.membership] : "";
+    row.path.forEach((stop, i) => {
+      // "› chip" stay together, so a separator never ends a line (C-3).
+      const hop = i ? make("span", "hop", null, td3) : td3;
+      if (i) make("span", "sep", "›", hop).setAttribute("aria-hidden", "true");
+      const last = i === row.path.length - 1;
+      const chip = make("span", last && from?.membership === "verified" ? "chip verified" : "chip", stop, hop);
+      if (last && from?.membership === "verified") {
+        // A verified membership is a ✔ on the last chip; only doubtful ones get a line.
+        chip.title = membership;
+        make("span", "visually-hidden", ` (${membership})`, chip);
+      }
+    });
+    if (membership && from.membership !== "verified") make("span", `sub membership ${from.membership}`, membership, td3);
     const td4 = make("td", null, null, tr);
     make("span", `verdict ${row.assessment.verdict}`, row.assessment.label, td4);
     make("span", "sub", row.assessment.detail, td4);
@@ -809,15 +1068,26 @@ export class App {
     h.textContent = nodes.length
       ? `${plural(nodes.length, "node")} blocked: ${nodes.map((n) => n.label).join(", ")}`
       : `${plural(single.length, "call")} blocked`;
+    // What Compass did ("withheld, links not followed") is not a reason: it goes in a note (C-4).
+    const isAction = (r) => /withheld|links (were )?not followed/i.test(String(r));
     if (nodes.length === 1) {
-      for (const r of nodes[0].reasons) make("li", null, reasonText(r), list);
+      for (const r of nodes[0].reasons.filter((x) => !isAction(x))) make("li", null, reasonText(r), list);
     } else {
       for (const n of nodes) {
         const li = make("li", null, null, list);
         make("strong", null, n.label, li);
         const ul = make("ul", null, null, li);
-        for (const r of n.reasons) make("li", null, reasonText(r), ul);
+        for (const r of n.reasons.filter((x) => !isAction(x))) make("li", null, reasonText(r), ul);
       }
+    }
+    for (const n of nodes) {
+      const action = n.reasons.find(isAction);
+      if (action) make("p", "blocked-extra blocked-note", `${nodes.length > 1 ? `${n.label}: ` : ""}${reasonText(action)}.`, box);
+    }
+    // Say plainly when a blocked node is the demo's own test node: the config marks it (C-4).
+    for (const n of nodes) {
+      const entry = this.directory(n.origin);
+      if (entry?.test === true) make("p", "blocked-extra blocked-test", `${n.label} is a test node in this demo network, added to show the checks.`, box);
     }
     if (single.length) {
       if (nodes.length) make("p", "blocked-extra blocked-sub", `Also blocked, one call at a time (${single.length}):`, box);

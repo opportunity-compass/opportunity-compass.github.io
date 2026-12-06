@@ -13,14 +13,18 @@
   box-shadow: 0 1px 3px rgba(23, 33, 43, 0.35); pointer-events: none;
 }
 #travel-map .stop-badge[hidden] { display: none; }
-#travel-map .map-labels .map-label.node { z-index: 1; }
+#travel-map .map-labels .map-label.node { z-index: 1; background: rgba(255, 255, 255, 0.96); padding: 3px 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.12); }
 
 /* "Your route": the rest of the search steps back. */
 #travel-map.route-mode .seg.silent, #travel-map.route-mode .seg.blocked,
 #travel-map.route-mode .marker, #travel-map.route-mode .agreement,
-#travel-map.route-mode .seg.ok:not(.route) { opacity: 0.25; }
+#travel-map.route-mode .seg.ok:not(.route) { opacity: 0.18; }
+/* Only the real route is lit: matching paths that are not on it (London to Guangzhou) step back too. */
+#travel-map.route-mode .routes .seg.route:not(.on-path),
+#travel-map.route-mode .routes .seg.halo:not(.on-path) { opacity: 0.18; }
 #travel-map.route-mode .map-label.minor { display: none; }
-#travel-map.route-mode .map-label.node:not(.on-route) { opacity: 0.55; }
+/* Dimmed labels keep their text at full strength (contrast); only the card behind them softens. */
+#travel-map.route-mode .map-label.node:not(.on-route) { background: rgba(255, 255, 255, 0.82); box-shadow: none; }
 #travel-map .seg.on-path.route { stroke: var(--blue-dark); }
 
 /* The inset: the European stops, which crowd each other when the camera shows the world. */
@@ -34,7 +38,9 @@
 #travel-map .map-inset[data-corner="bl"] { left: 8px; bottom: 8px; }
 #travel-map .map-inset[data-corner="tr"] { right: 8px; top: 8px; }
 #travel-map .map-inset[data-corner="br"] { right: 8px; bottom: 8px; }
-#travel-map .map-inset:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+#travel-map .map-inset:focus-visible,
+.map-route .route-chip:focus-visible,
+.map-views button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
 #travel-map .map-inset svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #travel-map .map-inset .sea { fill: var(--wash); }
 #travel-map .map-inset use { fill: #DCE2EA; stroke: #fff; stroke-width: calc(var(--k) * 1px); }
@@ -64,7 +70,6 @@
 }
 .map-route .route-chip:hover { border-color: var(--ink); }
 .map-route .route-chip[aria-current] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.map-route .route-chip:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .map-route .route-chip:disabled { cursor: default; color: var(--grey); }
 .map-route .sep { margin: 0 4px; }
 .map-under .map-views { position: static; margin-left: auto; }

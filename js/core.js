@@ -476,6 +476,7 @@ export function checkNodeUrl(text) {
   } catch {
     return { ok: false, error: "This is not a web address. Use the node's full address, starting with https://." };
   }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return { ok: false, error: "Use a web address that starts with https://" };
   const local = u.protocol === "http:" && LOCAL_HOSTS.has(u.hostname);
   if (u.protocol !== "https:" && !local) return { ok: false, error: "Use an https address: Compass does not contact nodes over plain http." };
   if (u.username || u.password) return { ok: false, error: "The address must not contain a user name or password." };

@@ -125,6 +125,14 @@
 </div>
 
 <main id="results" class="results" tabindex="-1">
+    <section id="how-it-works" class="how" aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <ol class="how-steps">
+        <li><span class="how-n" aria-hidden="true">1</span><div><strong>Your profile stays in this browser.</strong> Nothing about you is sent to a lab.</div></li>
+        <li><span class="how-n" aria-hidden="true">2</span><div><strong>Labs pass your request on, only after you agree.</strong> A lab that answers Compass is called a node. Each one asks you first.</div></li>
+        <li><span class="how-n" aria-hidden="true">3</span><div><strong>Code checks each call against you.</strong> Every result links to its public call.</div></li>
+      </ol>
+    </section>
     <section aria-labelledby="dep-h">
       <div class="sec-head">
         <h2 id="dep-h">Calls on your topic</h2>
@@ -180,11 +188,59 @@
       <button type="button" class="chip-q" data-q="Are there data-science challenges I can still enter?" data-partner="deadline-desk">Data-science challenges I can still enter?</button>
     </div>
     <p id="ask-note" class="status" role="status"></p>
+    <details id="recorded-answer" class="recorded">
+      <summary>See a recorded answer (not live)</summary>
+      <div class="rec-body">
+        <p class="rec-head"><strong>Recorded on the live site, 5 Dec 2026, about 14:45 CET, Otari, model alibaba/qwen3-32b.</strong> This is a saved copy, not a live answer, and not what every question will return. Deadlines and eligibility may have changed since.</p>
+        <p class="rec-label">Question</p>
+        <p class="rec-q">Are there PhD positions on satellite networks in labs that work with Trento?</p>
+        <p class="rec-label">Consent cards shown, both allowed</p>
+        <ol class="rec-cards">
+          <li><strong>Contact Trento DISI lab node (unofficial) on your behalf?</strong><br>Request: &ldquo;Do partner labs have positions on satellite networks?&rdquo;</li>
+          <li><strong>Contact TU Delft – opportunities (unofficial) on your behalf?</strong></li>
+        </ol>
+        <p class="rec-label">Answer, as recorded</p>
+        <div class="rec-answer">The Trento DISI lab's partner network offers a PhD position on satellite networks:
+
+PhD Position: Resilient architectures for LEO mega-constellations
+
+Host: TU Delft (Netherlands)
+Deadline: 31 December 2026, 23:59 UTC+01:00
+Eligibility:
+No prior PhD
+≤12 months residence in the Netherlands in the 36 months before recruitment
+Open to all nationalities
+Documents: CV, degree copies, research statement (≤800 words)
+Apply: RESILIOUS application portal
+
+This EU MSCA-funded position was last verified on 27 November 2026. Full eligibility details are on TU Delft's PhD page.</div>
+        <details id="recorded-answer-2" class="recorded-2">
+          <summary>A second recording: Deadline Desk, cut off after 9 rows</summary>
+          <p class="rec-head"><strong>Recorded on the live site, 5 Dec 2026, about 14:40 CET, Otari, model alibaba/qwen3-32b.</strong> Capture cut after 9 rows: the answer began with &ldquo;10 open data-science challenges&rdquo;, and only these 9 were captured.</p>
+          <p class="rec-label">Question</p>
+          <p class="rec-q">Ask Deadline Desk: which data-science challenges are still open?</p>
+          <p class="rec-label">Consent card shown, allowed</p>
+          <ol class="rec-cards"><li><strong>Contact Deadline Desk (contests and hackathons, another challenge site) on your behalf?</strong><br>deadline-desk-agent.pages.dev</li></ol>
+          <p class="rec-label">Answer, as recorded</p>
+          <div class="rec-answer">Here are 10 open data-science challenges from Deadline Desk (Japan time):
+Underwater Vessel Noise Challenge | Dec 13, 2026 20:30 JST (7 days left) | $1,500 + summit | Zindi
+Dis-Chem Product Data Enrichment | Dec 14, 2026 08:29 JST (8 days) | $5,000 total | Zindi
+IMLCO 2026 ML Olympiad | Dec 14, 2026 08:59 JST | Medals/awards | IMLCO
+Metaculus Market Pulse 26Q4 | Dec 21, 2026 | $7,500 total | Metaculus
+Urban Data Challenge 2026 | Dec 27, 2026 | Awards in sections | UDC
+Public Transport Open Data Challenge | Jan 11, 2027 | Up to ¥3M total | ODPT
+Santa 2026: Elf Calculator | Jan 29, 2027 | $50,000 total | Kaggle
+AMD AI Behavioral Safety Challenge | Feb 15, 2027 | $10,000 total | Zindi
+Tax Revenue Elasticity Forecast | Feb 28, 2027 | ¥160,000 total | (Japanese)</div>
+        </details>
+      </div>
+    </details>
   </div>
   <div class="ask-body">
       <div id="key-card" class="key-card" hidden>
         <h3>Questions need your own AI key</h3>
         <p>The assistant runs on an AI provider that you choose, so the cost is yours and Compass pays for nothing. A key is a private code from that provider, not your password. Searching and the results above work without one.</p>
+        <p class="key-otari-line">Otari is the AI provider the challenge runtime connects by default. It passes your own key on to the model, so the cost is yours.</p>
         <div class="key-actions">
           <button type="button" id="key-otari" class="btn-primary" hidden>Connect with Otari</button>
           <button type="button" id="key-openrouter" class="btn-primary" hidden>Connect with OpenRouter</button>
@@ -226,7 +282,7 @@
   <p>Opportunity Compass is an unofficial demo for the Open Agentic Web Challenge. Code crawls the nodes and decides; the assistant only explains. Its agent network is public: <a href="opportunity_compass.network.json">network file</a>, <a href="agent-manifest.json">manifest</a>. <a href="checks.html">How well the checks work</a>, with the texts AI review agents wrote to break them.</p>
 </footer>
 
-<dialog id="consent-dialog" aria-labelledby="consent-title">
+<dialog id="consent-dialog" aria-labelledby="consent-title" aria-describedby="consent-why consent-warning">
   <form method="dialog">
     <h2 id="consent-title" tabindex="-1">Contact this node?</h2>
     <dl>
@@ -247,7 +303,7 @@
       <button value="skip" class="btn-outline">Skip it</button>
       <button value="allow-all" id="consent-allow-all" class="btn-outline blue">Contact every linked node in this search</button>
     </div>
-    <p class="small muted dialog-note">"Every linked node" still stops to ask for any link that has no public source.</p>
+    <p class="small muted dialog-note">Esc skips this node. "Every linked node" still stops to ask for any link that has no public source.</p>
   </form>
 </dialog>
 </body>

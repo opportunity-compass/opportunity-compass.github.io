@@ -27,15 +27,21 @@
 .departures tr.group-head + tr td { border-top: 0; }
 
 /* ---- Blocked node card (C4) ---- */
-#results .blocked-box { background: #FDECEA; border: 1px solid #E8B4B0; border-left: 4px solid var(--red, #B3261E);
+#results .blocked-box { background: #fff; border: 1px solid var(--line, #D5DAE1); border-left: 4px solid var(--red, #B3261E);
   border-radius: 8px; padding: 14px 18px; margin: 0 0 18px; }
 #results .blocked-box[hidden] { display: none; }
-#results .blocked-box h3 { color: var(--red, #B3261E); font-size: 18px; font-weight: 800; }
+#results .blocked-box h3 { color: var(--red, #B3261E); font-size: 16px; font-weight: 800; margin: 0; }
 #results .blocked-box > ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 15px; }
 #results .blocked-box > ul > li { position: relative; padding-left: 22px; margin: 4px 0; }
 #results .blocked-box > ul > li::before { content: "✕"; position: absolute; left: 2px; top: 0; color: var(--red, #B3261E); font-weight: 800; }
 #results .blocked-box > ul ul { margin: 4px 0 0; padding-left: 18px; }
-#results .blocked-box .blocked-note, #results .blocked-box .blocked-sub { margin: 10px 0 0; font-size: 14px; color: var(--grey-dark, #3D4654); }
+/* .blocked-note is also a map label class in styles.css (absolute, red): reset it here. */
+#results .blocked-box .blocked-note, #results .blocked-box .blocked-sub, #results .blocked-box .blocked-test { position: static; width: auto;
+  max-width: none; background: none; padding: 0; border-radius: 0; line-height: 1.45; margin: 10px 0 0; font-size: 14px; color: var(--grey-dark, #3D4654); }
+#results .blocked-box .blocked-test { font-style: italic; }
+@media (min-width: 900px) {
+  #results .blocked-box > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+}
 #results .blocked-box .blocked-calls { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
 #results .blocked-box .blocked-links { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
 
@@ -47,7 +53,11 @@
 #dep-date { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 #dep-date .dep-verified { font-size: 13px; }
 @media (max-width: 640px) { #dep-date { align-items: flex-start; text-align: left; } }
-.departures td .sub.fee-note { font-weight: 600; }
+/* Fee note: the same amber treatment as the scam note, no typed "!" (C-3). */
+.departures td .sub.fee-note { color: #6b3a00; background: #fff4e0; border-left: 3px solid #c77700; padding: 2px 6px; font-weight: 600; margin-top: 4px; }
+.departures td .sub.fee-note::before { content: none; }
+.departures td .sub.scam-note { margin-top: 4px; }
+#dep-date .dep-notopic { font-weight: 600; color: var(--ink, #1C2430); }
 /* The decisive column is wider, the route narrower (C6). */
 @media (min-width: 641px) {
   .results .departures th:nth-child(2) { width: 34%; }
@@ -75,7 +85,38 @@
 .receipt-replay { margin: 0; padding: 6px 10px; background: var(--wash, #F6F8FB); border-left: 3px solid var(--ink, #1C2430); font-size: 14px; }
 .receipt-replay[hidden] { display: none; }
 
-/* ---- "See the N calls ↓" (C1) ---- */
+/* ---- Route chips: "› chip" never splits, a verified lab gets a ✔ (C-3) ---- */
+.departures .route .hop { white-space: nowrap; }
+.departures .chip.verified::after { content: " ✔"; color: var(--green, #1E7A4C); font-weight: 700; }
+.departures .sub.date-line .tz { white-space: nowrap; }
+
+/* ---- Search while a search runs: aria-disabled, not disabled, so focus stays (S1) ---- */
+.btn-primary[aria-disabled="true"] { background: var(--grey, #5B6573); border-color: var(--grey, #5B6573); cursor: progress; }
+.btn-primary[aria-disabled="true"]:hover { background: var(--grey, #5B6573); }
+
+/* ---- Fifth summary card: nodes that did not answer (S5) ---- */
+.summary-list.has-failed { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.summary-list .sum.sum-failed a { border: 1px solid #c77700; background: #fff4e0; }
+.summary-list .sum.sum-failed .sum-n { color: #6b3a00; }
+
+/* ---- Mini summary under the map, with the jump button first (C1) ---- */
+.summary-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; }
+.summary-mini[hidden] { display: none; }
+.summary-mini .jump-results { margin: 0; }
+.summary-mini .mini-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0;
+  font-size: 15px; font-weight: 600; }
+.summary-mini .mini-list li + li::before { content: "·"; color: var(--grey, #5B6573); margin: 0 9px; }
+.summary-mini .mini-list a { color: var(--ink, #1C2430); text-decoration: none; display: inline-block; padding: 3px 0; }
+.summary-mini .mini-list a:hover { text-decoration: underline; }
+.summary-mini .mini-list b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.summary-mini .mini-open b { color: var(--green, #1E7A4C); }
+.summary-mini .mini-not b { color: var(--grey-dark, #3D4654); }
+.summary-mini .mini-blocked b { color: var(--red, #B3261E); }
+.summary-mini .mini-failed b, .summary-mini .mini-failed a { color: #6b3a00; }
+.summary-mini .mini-receipt b { color: var(--blue, #1F4FA3); }
+.summary-mini .zero b { color: var(--grey-dark, #3D4654); }
+
+/* ---- "See your N open calls ↓" (C1) ---- */
 .jump-results { display: inline-flex; margin: 12px 0 0; font: inherit; font-size: 16px; font-weight: 800; color: #fff; background: var(--blue, #1F4FA3);
   border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer; }
 .jump-results:hover { background: var(--blue-dark, #163A7A); }
@@ -91,4 +132,7 @@
   .departures tr.group-head { padding: 0; border-top: 0; }
   .departures tr.group-head th { display: block; padding: 18px 0 6px; }
   .jump-results { width: 100%; justify-content: center; }
+  /* Cards: the verdict comes first (C-3). */
+  .results .departures tbody tr:not(.group-head):not(.empty) { display: flex; flex-direction: column; }
+  .results .departures tbody tr:not(.group-head):not(.empty) td:nth-child(4) { order: -1; }
 }
