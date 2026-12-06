@@ -5,45 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opportunity Compass – research calls found by following the labs that know each other</title>
 <meta name="description" content="Opportunity Compass follows university nodes that trust each other to find open research calls, checks each one by code against your profile in your browser, and links every result to its public call.">
+<meta name="theme-color" content="#123B68">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="results.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='15.5' fill='white' stroke='%231F4FA3' stroke-width='5'/%3E%3Ccircle cx='18' cy='18' r='8' fill='%23F2C12E'/%3E%3C/svg%3E">
+<link rel="icon" href="img/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="apple-touch-icon" href="img/touch-icon.webp">
 <script type="module" src="js/app.js"></script>
 <script type="module" src="site.js"></script>
 </head>
 <body>
 <a class="skip" href="#results">Skip to results</a>
-<header class="site-header">
-  <div class="brand">
-    <div class="logo" aria-hidden="true"><div></div></div>
-    <div>
-      <h1>Opportunity Compass</h1>
-      <p>Calls after graduation, found through labs that trust each other.</p>
-    </div>
-  </div>
-  <div class="header-side">
-    <span class="muted">Unofficial demo. Every result links to its public call.</span>
-    <button type="button" id="model-key-btn" class="link-btn">AI settings</button>
+<header class="topbar">
+  <div class="topbar-in">
+    <h1 class="brand"><a href="#explore"><img src="img/logo-lockup.webp" width="176" height="46" alt="Opportunity Compass"></a></h1>
+    <nav class="topnav" aria-label="Main">
+      <ul>
+        <li><a href="#explore">Explore</a></li>
+        <li><a href="#network">Network</a></li>
+        <li><a href="#profile">My profile</a></li>
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><button type="button" id="model-key-btn" class="nav-btn">Settings</button></li>
+      </ul>
+    </nav>
+    <p class="topbar-note">Unofficial demo. Every result links to its public call.</p>
   </div>
 </header>
 
-<div class="stage">
-<div class="hero-head stage-head">
-  <div class="stage-title">
-    <h2 id="net-h">Start at <span class="start-name">the University of Trento</span> and follow the labs it trusts</h2>
-    <p class="lede">Calls (positions, grants, schools) are open invitations to apply. Compass checks each against your profile, in your browser.</p>
-  </div>
-</div>
-<section class="search-wrap stage-search" aria-label="Your profile">
-    <form id="profile-form" class="card search-card" novalidate>
-      <div class="card-head">
-        <h2>Your profile</h2>
+<div class="app" id="explore" tabindex="-1">
+
+<aside class="col-left" aria-label="Your profile and search">
+  <form id="profile-form" novalidate>
+    <section id="profile" class="panel profile-panel" aria-labelledby="profile-h" tabindex="-1">
+      <div class="panel-head">
+        <h2 id="profile-h">Your profile</h2>
         <span class="local">
-          <svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="7" width="12" height="8" rx="1.5"></rect><path d="M4 7V4.5a3 3 0 0 1 6 0V7"></path></svg>
+          <svg aria-hidden="true" width="12" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="7" width="12" height="8" rx="1.5"></rect><path d="M4 7V4.5a3 3 0 0 1 6 0V7"></path></svg>
           Stays in this browser
         </span>
       </div>
@@ -77,55 +77,119 @@
         </select>
         <span id="university-hint" class="hint">For university-only places. Never sent.</span>
       </label>
+      </div>
+      <div class="profile-foot">
+        <p class="small"><button type="button" id="forget-profile" class="link-btn">Forget my profile</button> <span id="profile-note" role="status"></span></p>
+      </div>
+    </section>
+
+  </form>
+  <p class="small muted side-note">Eligibility is checked by code against each call's published rules, in this browser. The host university always has the final word.</p>
+</aside>
+
+<div class="col-main">
+  <section id="search-bar" class="panel search-panel" aria-labelledby="search-h">
+    <h2 id="search-h" class="visually-hidden">Search</h2>
+    <div class="search-row">
       <label class="topic-field">What you are looking for
-        <input name="topic" value="PhD in satellite or underwater networks, space or security" autocomplete="off" aria-describedby="topic-hint">
+        <input name="topic" value="PhD in satellite or underwater networks, space or security" form="profile-form" autocomplete="off" aria-describedby="topic-hint">
         <span id="topic-hint" class="hint">Separated by “or” or commas. Matched here, never sent.</span>
       </label>
+      <label class="start-field">Start from
+        <select name="start" id="start-select" form="profile-form" aria-describedby="start-note">
+          <option value="auto">Where you study now</option>
+          <option value="custom">Another node…</option>
+        </select>
+      </label>
+      <label class="steps-field">How far
+        <select name="steps" id="steps-select" form="profile-form" aria-describedby="steps-note">
+          <option value="1">1 step</option>
+          <option value="2">2 steps</option>
+          <option value="3" selected>3 steps</option>
+          <option value="4">4 steps</option>
+        </select>
+      </label>
+      <div class="search-go">
+        <button type="submit" form="profile-form" id="search-btn" class="btn-primary">Search the network</button>
       </div>
-      <div class="start-row">
-        <label>Start from
-          <select name="start" id="start-select" aria-describedby="start-note">
-            <option value="auto">Where you study now</option>
-            <option value="custom">Another node…</option>
-          </select>
-        </label>
-        <label id="start-url-field" hidden>Node's network address
-          <input name="startUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://lab.github.io/lab_networks" aria-describedby="start-url-hint">
-          <span id="start-url-hint" class="hint">An https address, as the node lists it in its links.</span>
-        </label>
+    </div>
+    <label id="start-url-field" hidden>Node's network address
+      <input name="startUrl" form="profile-form" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://lab.github.io/lab_networks" aria-describedby="start-url-hint">
+      <span id="start-url-hint" class="hint">An https address, as the node lists it in its links.</span>
+    </label>
+    <div class="search-foot">
+      <div class="search-notes">
+        <p id="start-note" class="hint start-note">Compass starts from the University of Trento, where you study.</p>
+        <p id="steps-note" class="hint steps-note">Compass follows links up to 3 steps from where you start.</p>
       </div>
-      <div class="search-actions">
-        <button type="submit" id="search-btn" class="btn-primary">Search the network</button>
-        <p id="search-status" class="status" role="status" aria-live="polite"></p>
+      <p id="search-status" class="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="network" class="network" aria-labelledby="net-h" tabindex="-1">
+    <div class="net-head">
+      <h2 id="net-h">Start at <span class="start-name">the University of Trento</span> and follow the labs it trusts</h2>
+      <p class="lede">Calls (positions, grants, schools) are open invitations to apply. Compass checks each against your profile, in your browser.</p>
+    </div>
+    <p id="map-status" class="map-status" role="status"></p>
+    <figure class="map-fig travel">
+      <div class="map-stage">
+        <div id="travel-map" class="map-frame travel-frame" tabindex="0" role="group" aria-roledescription="map" aria-label="Network map. Arrow keys move the map, plus and minus zoom, 0 recentres. Select a node in the transparency log to see it here."></div>
+        <div class="map-controls" role="group" aria-label="Map controls">
+          <button type="button" id="map-zoom-in" aria-label="Zoom in"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+          <button type="button" id="map-zoom-out" aria-label="Zoom out"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+          <button type="button" id="map-recentre" aria-label="Recentre the map"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="4.2"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg></button>
+        </div>
+        <details class="legend-box" open>
+          <summary>Legend</summary>
+        <ul class="legend" aria-label="Map legend">
+          <li><span class="lg route" aria-hidden="true"><i>1</i></span>Your route, stop by stop</li>
+          <li><span class="lg asking" aria-hidden="true"></span>Being asked now</li>
+          <li><span class="lg live" aria-hidden="true"></span>Node that answered</li>
+          <li><span class="lg dest" aria-hidden="true"></span>Calls on your topic found here</li>
+          <li><span class="lg idle" aria-hidden="true"></span>Node, not asked yet</li>
+          <li><span class="lg uni" aria-hidden="true"></span>University node (ring)</li>
+          <li><span class="lg blocked" aria-hidden="true">✕</span>Blocked or no answer</li>
+          <li><span class="lg partner" aria-hidden="true"></span>EU project partner, no node yet</li>
+          <li><span class="lg agreement" aria-hidden="true"></span>Official partner of a university</li>
+        </ul>
+        </details>
+        <section id="node-panel" class="node-panel" aria-labelledby="node-panel-h" tabindex="-1" hidden>
+          <div class="node-panel-head">
+            <h3 id="node-panel-h"></h3>
+            <button type="button" id="node-panel-close" class="icon-btn" aria-label="Close node details"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg></button>
+          </div>
+          <div id="node-panel-body"></div>
+        </section>
       </div>
-      <p id="start-note" class="hint start-note">Compass starts from the University of Trento, where you study.</p>
-    </form>
-    <p class="small muted">Eligibility is checked by code against each call's published rules, in this browser. The host university always has the final word.</p>
-    <p class="small"><button type="button" id="forget-profile" class="link-btn">Forget my profile</button> <span id="profile-note" role="status"></span></p>
-</section>
-<section class="hero stage-map" aria-labelledby="net-h">
-  <ul class="legend" aria-label="Map legend">
-    <li><span class="lg live" aria-hidden="true"></span>Lab or university that answers Compass</li>
-    <li><span class="lg uni" aria-hidden="true"></span>University</li>
-    <li><span class="lg partner" aria-hidden="true"></span>EU project partner, no node yet</li>
-    <li><span class="lg agreement" aria-hidden="true"></span>Official partner of a university</li>
-    <li><span class="lg route" aria-hidden="true"></span>Your route</li>
-    <li><span class="lg blocked" aria-hidden="true"></span>Blocked</li>
-  </ul>
-  <p id="map-status" class="muted" role="status"></p>
-  <figure class="map-fig travel">
-    <div id="travel-map" class="map-frame travel-frame"></div>
-    <figcaption>The map follows your request. It widens as each lab passes it on to the labs it trusts, only after you agree. Your profile and topic never leave this page.</figcaption>
-  </figure>
-  <details class="visually-hidden-details">
-    <summary class="visually-hidden">All places on the map</summary>
-    <ul id="place-list"></ul>
-  </details>
-</section>
-</div>
+      <figcaption>The map follows your request. It widens as each lab passes it on to the labs it trusts, only after you agree. Your profile and topic never leave this page.</figcaption>
+    </figure>
+    <details class="visually-hidden-details">
+      <summary class="visually-hidden">All places on the map</summary>
+      <ul id="place-list"></ul>
+    </details>
+  </section>
 
-<main id="results" class="results" tabindex="-1">
-    <section id="how-it-works" class="how" aria-labelledby="how-h">
+  <main id="results" class="results" tabindex="-1">
+    <section aria-labelledby="dep-h" class="calls">
+      <div class="sec-head">
+        <h2 id="dep-h">Calls on your topic</h2>
+        <span id="dep-date" class="muted small"></span>
+      </div>
+      <div id="summary-strip" hidden></div>
+      <section id="blocked" class="blocked-box" aria-labelledby="blocked-h" hidden>
+        <h3 id="blocked-h">Blocked by Compass</h3>
+        <ul id="blocked-list"></ul>
+      </section>
+      <div class="cards-wrap">
+        <h3 class="visually-hidden" id="cards-cap">Calls on your topic, sorted by deadline</h3>
+        <ol id="dep-body" class="cards" aria-labelledby="cards-cap"></ol>
+      </div>
+      <details id="seen-box" class="seen-box" hidden>
+        <summary id="seen-summary">Calls seen on the way</summary>
+        <ol id="seen-body" class="cards seen-cards" aria-label="Calls received on the way that are not on your topic"></ol>
+      </details>
+    </section>
+    <section id="how-it-works" class="how" aria-labelledby="how-h" tabindex="-1">
       <h2 id="how-h">How it works</h2>
       <ol class="how-steps">
         <li><span class="how-n" aria-hidden="true">1</span><div><strong>Your profile stays in this browser.</strong> Nothing about you is sent to a lab.</div></li>
@@ -133,61 +197,38 @@
         <li><span class="how-n" aria-hidden="true">3</span><div><strong>Code checks each call against you.</strong> Every result links to its public call.</div></li>
       </ol>
     </section>
-    <section aria-labelledby="dep-h">
-      <div class="sec-head">
-        <h2 id="dep-h">Calls on your topic</h2>
-        <span id="dep-date" class="muted small"></span>
-      </div>
-      <div id="summary-strip" hidden></div>
-      <div class="table-wrap">
-        <table class="departures">
-          <caption class="visually-hidden">Calls on your topic, sorted by deadline</caption>
-          <thead>
-            <tr>
-              <th scope="col">Closes</th>
-              <th scope="col">Position</th>
-              <th scope="col">Reached via</th>
-              <th scope="col">For you</th>
-              <th scope="col"><span class="visually-hidden">Call</span></th>
-            </tr>
-          </thead>
-          <tbody id="dep-body"></tbody>
-        </table>
-      </div>
-    </section>
-    <section id="blocked" class="blocked-box" aria-labelledby="blocked-h" hidden>
-      <h3 id="blocked-h">Blocked by Compass</h3>
-      <ul id="blocked-list"></ul>
-    </section>
-    <details id="seen-box" class="seen-box" hidden>
-      <summary id="seen-summary">Calls seen on the way</summary>
-      <div class="table-wrap">
-        <table class="departures">
-          <caption class="visually-hidden">Calls received on the way that are not on your topic</caption>
-          <tbody id="seen-body"></tbody>
-        </table>
-      </div>
-    </details>
-</main>
+  </main>
+</div>
 
-<details class="receipt-box card">
-  <summary>What left your browser</summary>
+<aside class="col-right" aria-label="Transparency and assistant">
+  <section id="log-panel" class="panel log-panel" aria-labelledby="log-h">
+    <div class="panel-head">
+      <h2 id="log-h">Transparency log</h2>
+    </div>
+    <p class="log-intro small muted">Every step of your search, in order. Select one to see it on the map.</p>
+    <ol id="log-list" class="log-list" aria-label="Steps of your search"></ol>
+    <details class="receipt-box">
+      <summary>What left your browser</summary>
       <p class="ok">Your profile was not sent to anyone.</p>
+      <p id="receipt-steps" class="small muted" hidden></p>
       <ol id="receipt-list" class="receipt"></ol>
       <button type="button" id="download-receipt" class="link-btn">Download this receipt (JSON)</button>
-</details>
+    </details>
+  </section>
 
-<section id="assistant" class="ask ask-labs" aria-labelledby="ask-h">
-  <div class="ask-intro">
-    <h2 id="ask-h">Ask a question, Compass finds who knows</h2>
-    <p>You do not need to know which lab or site to ask. Compass's assistant picks one and asks its own agent; a lab that does not know asks the labs it trusts, and contests and hackathons go to Deadline Desk, another team's site. Each site's name is on the card you agree to first, and every request is listed under "What left your browser".</p>
-    <div class="suggestions" role="group" aria-label="Example questions">
-      <button type="button" class="chip-q" data-q="Are there PhD positions on satellite networks in labs that work with Trento?">PhD positions on satellite networks in labs that work with Trento?</button>
-      <button type="button" class="chip-q" data-q="What can a recent graduate still apply for at the University of Trento?">What can a recent graduate still apply for at the University of Trento?</button>
-      <button type="button" class="chip-q" data-q="Which documents does DC13 ask for?">Which documents does DC13 ask for?</button>
-      <button type="button" class="chip-q" data-q="Are there data-science challenges I can still enter?" data-partner="deadline-desk">Data-science challenges I can still enter?</button>
-    </div>
-    <p id="ask-note" class="status" role="status"></p>
+  <section id="assistant" class="panel ask ask-labs" aria-labelledby="ask-h">
+    <div class="ask-intro">
+      <div class="panel-head">
+        <h2 id="ask-h">Ask a question</h2>
+      </div>
+      <p class="small">Compass finds who knows. Its assistant picks a lab and asks its own agent; a lab that does not know asks the labs it trusts, and contests and hackathons go to Deadline Desk, another team's site. Each site's name is on the card you agree to first, and every request is listed under "What left your browser".</p>
+      <div class="suggestions" role="group" aria-label="Example questions">
+        <button type="button" class="chip-q" data-q="Are there PhD positions on satellite networks in labs that work with Trento?">PhD positions on satellite networks in labs that work with Trento?</button>
+        <button type="button" class="chip-q" data-q="What can a recent graduate still apply for at the University of Trento?">What can a recent graduate still apply for at the University of Trento?</button>
+        <button type="button" class="chip-q" data-q="Which documents does DC13 ask for?">Which documents does DC13 ask for?</button>
+        <button type="button" class="chip-q" data-q="Are there data-science challenges I can still enter?" data-partner="deadline-desk">Data-science challenges I can still enter?</button>
+      </div>
+      <p id="ask-note" class="status" role="status"></p>
     <details id="recorded-answer" class="recorded">
       <summary>See a recorded answer (not live)</summary>
       <div class="rec-body">
@@ -235,48 +276,49 @@ Tax Revenue Elasticity Forecast | Feb 28, 2027 | ¥160,000 total | (Japanese)</d
         </details>
       </div>
     </details>
-  </div>
-  <div class="ask-body">
-      <div id="key-card" class="key-card" hidden>
-        <h3>Questions need your own AI key</h3>
-        <p>The assistant runs on an AI provider that you choose, so the cost is yours and Compass pays for nothing. A key is a private code from that provider, not your password. Searching and the results above work without one.</p>
-        <p class="key-otari-line">Otari is the AI provider the challenge runtime connects by default. It passes your own key on to the model, so the cost is yours.</p>
-        <div class="key-actions">
-          <button type="button" id="key-otari" class="btn-primary" hidden>Connect with Otari</button>
-          <button type="button" id="key-openrouter" class="btn-primary" hidden>Connect with OpenRouter</button>
-          <button type="button" id="key-paste" class="btn-outline blue">Paste a key</button>
+    </div>
+    <div class="ask-body">
+        <div id="key-card" class="key-card" hidden>
+          <h3>Questions need your own AI key</h3>
+          <p>The assistant runs on an AI provider that you choose, so the cost is yours and Compass pays for nothing. A key is a private code from that provider, not your password. Searching and the results work without one.</p>
+          <p class="key-otari-line">Otari is the AI provider the challenge runtime connects by default. It passes your own key on to the model, so the cost is yours.</p>
+          <div class="key-actions">
+            <button type="button" id="key-otari" class="btn-primary" hidden>Connect with Otari</button>
+            <button type="button" id="key-openrouter" class="btn-primary" hidden>Connect with OpenRouter</button>
+            <button type="button" id="key-paste" class="btn-outline blue">Paste a key</button>
+          </div>
         </div>
-      </div>
-      <form id="ask-form">
-        <label>About a call (optional)
-          <select id="ask-call" disabled><option value="">Search first</option></select>
-        </label>
-        <label>Your question
-          <textarea id="ask-question" rows="3">Which documents does it ask for?</textarea>
-        </label>
-        <button type="submit" id="ask-btn" class="btn-outline blue" disabled>Ask</button>
-      </form>
-      <p id="assistant-status" class="small muted" role="status">Connecting the assistant… If this message stays, the assistant could not load. Search and results still work.</p>
-      <div id="model-pick-box" class="model-pick">
-        <label for="model-pick">AI model the agents use</label>
-        <select id="model-pick"></select>
-        <p id="model-pick-note" class="small muted" role="status">Every agent in the chain (Compass and the nodes it asks) runs on this model, with your key. If an answer ends in an error such as "LLM HTTP 502", the provider has trouble with that model: pick the other one and ask again.</p>
-      </div>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div data-ns-slot="chat"></div>
-        <details class="agents-box" open>
-          <summary>Agents at work</summary>
-          <div data-ns-slot="agents"></div>
-        </details>
-        <details id="assistant-settings" class="assistant-settings">
-          <summary>AI model settings</summary>
-          <div data-ns-slot="settings"></div>
-        </details>
-      </div>
-  </div>
-</section>
-
+        <form id="ask-form">
+          <label>About a call (optional)
+            <select id="ask-call" disabled><option value="">Search first</option></select>
+          </label>
+          <label>Your question
+            <textarea id="ask-question" rows="3">Which documents does it ask for?</textarea>
+          </label>
+          <button type="submit" id="ask-btn" class="btn-outline blue" disabled>Ask</button>
+        </form>
+        <p id="assistant-status" class="small muted" role="status">Connecting the assistant… If this message stays, the assistant could not load. Search and results still work.</p>
+        <div id="model-pick-box" class="model-pick">
+          <label for="model-pick">AI model the agents use</label>
+          <select id="model-pick"></select>
+          <p id="model-pick-note" class="small muted" role="status">Every agent in the chain (Compass and the nodes it asks) runs on this model, with your key. If an answer ends in an error such as "LLM HTTP 502", the provider has trouble with that model: pick the other one and ask again.</p>
+        </div>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div data-ns-slot="chat"></div>
+          <details class="agents-box" open>
+            <summary>Agents at work</summary>
+            <div data-ns-slot="agents"></div>
+          </details>
+          <details id="assistant-settings" class="assistant-settings">
+            <summary>AI model settings</summary>
+            <div data-ns-slot="settings"></div>
+          </details>
+        </div>
+    </div>
+  </section>
+</aside>
+</div>
 
 <footer class="site-footer">
   <p>Opportunity Compass is an unofficial demo for the Open Agentic Web Challenge. Code crawls the nodes and decides; the assistant only explains. Its agent network is public: <a href="opportunity_compass.network.json">network file</a>, <a href="agent-manifest.json">manifest</a>. <a href="checks.html">How well the checks work</a>, with the texts AI review agents wrote to break them.</p>

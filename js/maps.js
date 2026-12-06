@@ -73,6 +73,9 @@ export class Maps {
     this.badges = [];
     this.mode = null; // "route", "all" or null: which finished view is shown
     this.target = null; // the box the camera was last asked to frame, refitted on resize
+    this.crawlNodes = []; // the nodes of the current search, as crawl() reports them
+    this.routeNodes = []; // the numbered route, start to the farthest stop with matching calls
+    this.onSelect = null; // (selection) -> void: a dot was clicked
   }
 
   async load() {
@@ -101,14 +104,17 @@ export class Maps {
     }
     this.routes = el("g", { class: "routes" }, this.svg);
     this.dotsLayer = el("g", { class: "dots" }, this.svg);
+    this.selLayer = el("g", { class: "selection" }, this.svg);
     this.labels = html("div", "map-labels", null, frame);
     // Under the map: the route as chips, and the two view buttons (kept off the map so they
     // never hide a label, and below it on a phone).
-    const fig = frame.parentElement;
-    fig?.querySelector(":scope > .map-under")?.remove();
+    // The stage holds the frame, the zoom buttons, the legend and the node panel; the route
+    // chips go under it.
+    const stage = frame.closest(".map-stage") || frame;
+    stage.parentElement?.querySelector(":scope > .map-under")?.remove();
     this.under = html("div", "map-under");
     this.under.hidden = true;
-    frame.after(this.under);
+    stage.after(this.under);
     this.drawBase();
 
     this.view = { ...this.home };
@@ -126,6 +132,160 @@ export class Maps {
         this.apply();
       }).observe(frame);
     }
+    this.bindControls();
+  }
+
+  // ---------------- the visitor moves the map ----------------
+
+  /** Zoom buttons, recentre, drag to pan, arrow keys, and a click on a dot. */
+  bindControls() {
+    const frame = this.root.map;
+    const stage = frame.closest(".map-stage") || frame.parentElement;
+    stage?.querySelector("#map-zoom-in")?.addEventListener("click", () => this.zoomBy(0.6));
+    stage?.querySelector("#map-zoom-out")?.addEventListener("click", () => this.zoomBy(1 / 0.6));
+    stage?.querySelector("#map-recentre")?.addEventListener("click", () => this.recentre());
+    frame.addEventListener("keydown", (e) => {
+      if (e.target !== frame || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (step) {
+        e.preventDefault();
+        this.panBy(step[0] * this.view.w * 0.12, step[1] * this.view.h * 0.12);
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        this.zoomBy(0.6);
+      } else if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        this.zoomBy(1 / 0.6);
+      } else if (e.key === "0") {
+        e.preventDefault();
+        this.recentre();
+      }
+    });
+    let drag = null;
+    frame.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest?.("button, a")) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    });
+    frame.addEventListener("pointermove", (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        try { frame.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+        frame.classList.add("dragging");
+      }
+      const k = this.view.w / Math.max(frame.clientWidth, 1);
+      this.panBy(-dx * k, -dy * k, true);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    });
+    const end = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const click = !drag.moved && e.type === "pointerup";
+      drag = null;
+      frame.classList.remove("dragging");
+      if (click) this.pick(e.clientX, e.clientY);
+    };
+    frame.addEventListener("pointerup", end);
+    frame.addEventListener("pointercancel", end);
+  }
+
+  /** Move the camera by map units, now. */
+  panBy(dx, dy, instant = false) {
+    cancelAnimationFrame(this.anim);
+    this.flying = false;
+    const box = { ...this.view, x: this.view.x + dx, y: this.view.y + dy };
+    if (instant || this.reduced) {
+      this.target = box;
+      this.view = this.fitted(box);
+      this.apply();
+    } else {
+      this.fly(box);
+    }
+  }
+
+  /** Zoom around the centre of the view: factor < 1 zooms in. */
+  zoomBy(factor) {
+    const v = this.view;
+    const w = Math.min(Math.max(v.w * factor, 24), this.W);
+    const h = w * v.h / v.w;
+    this.fly({ x: v.x + v.w / 2 - w / 2, y: v.y + v.h / 2 - h / 2, w, h });
+  }
+
+  /** Back to what the map is for now: the finished view, else Europe (or the start outside it). */
+  recentre() {
+    const box = (this.mode && this.views?.[this.mode]) || this.views?.all || this.startBox || this.home;
+    this.fly(box);
+    this.announce(this.views ? "Map recentred on your search" : "Map recentred on Europe");
+  }
+
+  /**
+   * What sits under a click: the search's nodes there, the directory's nodes there that were
+   * not asked, a project partner place, or an official partner square. Calls onSelect.
+   */
+  pick(clientX, clientY) {
+    if (!this.onSelect || !this.svg) return;
+    const frame = this.root.map;
+    const r = frame.getBoundingClientRect();
+    const v = this.view;
+    const k = v.w / Math.max(r.width, 1);
+    const at = [v.x + (clientX - r.left) * k, v.y + (clientY - r.top) * k];
+    const near = (p, px = 16) => p && Math.hypot(p[0] - at[0], p[1] - at[1]) <= px * k;
+    let best = null;
+    const consider = (p, sel) => {
+      if (!near(p)) return;
+      const d = Math.hypot(p[0] - at[0], p[1] - at[1]);
+      if (!best || d < best.d - 0.01) best = { d, at: p, sel };
+    };
+    for (const n of this.crawlNodes) consider(this.position(n, this.crawlNodes), { kind: "spot" });
+    for (const [id, place] of Object.entries(this.places)) if (place.world) consider(this.pt(place.world), { kind: "spot", place: id });
+    for (const m of this.dotsLayer.querySelectorAll(".agreement")) consider(m.at, { kind: "agreement", partner: m.partner });
+    if (!best) {
+      this.onSelect(null);
+      return;
+    }
+    if (best.sel.kind === "agreement") {
+      this.onSelect({ kind: "agreement", at: best.at, partner: best.sel.partner });
+      return;
+    }
+    // Everything at that spot: a university and its lab share a city.
+    const same = (p) => p && Math.hypot(p[0] - best.at[0], p[1] - best.at[1]) < 0.5;
+    const crawl = this.crawlNodes.filter((n) => same(this.position(n, this.crawlNodes)));
+    const placeId = Object.keys(this.places).find((id) => this.places[id].world && same(this.pt(this.places[id].world))) || null;
+    const asked = new Set(crawl.map((n) => n.origin));
+    const directory = this.config.nodes.filter((n) => n.place && n.place === placeId && !n.test && !n.origins.some((o) => asked.has(o)));
+    this.onSelect({ kind: "spot", at: best.at, crawl, directory, place: placeId });
+  }
+
+  /**
+   * Mark a selection on the map: a ring at each spot and, for a search node, the links the
+   * request took to reach it. Flies there when asked to.
+   *
+   * :param sel: {at, bases} or null to clear. bases: crawl node bases whose path to light.
+   */
+  highlight(sel, fly = false) {
+    this.selLayer.replaceChildren();
+    this.routes.querySelectorAll(".seg.hl").forEach((s) => s.classList.remove("hl"));
+    this.root.map.classList.toggle("has-selection", Boolean(sel));
+    if (!sel) return;
+    const pts = [];
+    for (const base of sel.bases || []) {
+      for (let walk = this.crawlNodes.find((n) => n.base === base), guard = 0; walk && guard < 20; guard += 1) {
+        this.routes.querySelectorAll(`.seg[data-to="${CSS.escape(walk.base)}"]:not(.halo)`).forEach((s) => s.classList.add("hl"));
+        const p = this.position(walk, this.crawlNodes);
+        if (p) pts.push(p);
+        walk = this.crawlNodes.find((n) => n.base === walk.parent) || null;
+      }
+    }
+    const at = sel.at || pts[0] || null;
+    if (at) {
+      const ring = el("circle", { cx: at[0], cy: at[1], r: 1, class: "sel-ring" }, this.selLayer);
+      ring.dataset.px = 13;
+      if (!pts.length) pts.push(at);
+    }
+    if (fly && pts.length) this.fly(this.boxOf(pts, 0.25, 50));
+    this.apply();
   }
 
   /** Latitude and longitude → map units, or null without the stored projection. */
@@ -234,7 +394,7 @@ export class Maps {
     this.svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
     const k = v.w / Math.max(frame.clientWidth, 1); // map units per screen pixel
     this.svg.style.setProperty("--k", k);
-    for (const c of this.dotsLayer.querySelectorAll(".dot, .uni-ring")) c.setAttribute("r", Number(c.dataset.px) * k);
+    for (const c of this.svg.querySelectorAll(".dot, .uni-ring, .sel-ring, .ping")) c.setAttribute("r", Number(c.dataset.px) * k);
     for (const m of this.dotsLayer.querySelectorAll(".agreement")) {
       const size = Number(m.dataset.px) * 2 * k;
       m.setAttribute("x", m.at[0] - size / 2); m.setAttribute("y", m.at[1] - size / 2);
@@ -369,6 +529,12 @@ export class Maps {
     this.updateUnder();
     this.drawn.clear();
     this.routes.replaceChildren();
+    this.selLayer?.replaceChildren();
+    this.root.map.classList.remove("has-selection");
+    this.crawlNodes = [];
+    this.routeNodes = [];
+    this.views = null;
+    for (const c of Object.values(this.dots)) if (c.classList.contains("live")) c.dataset.px = 6;
     this.overlays = this.overlays.filter((o) => { if (o.note) o.el.remove(); return !o.note; });
     for (const c of Object.values(this.dots)) c.classList.remove("reached", "dest", "asking");
     this.dotsLayer.querySelectorAll(".uni-ring").forEach((r) => r.remove());
@@ -409,6 +575,7 @@ export class Maps {
     const h = this.home;
     const inHome = at && at[0] >= h.x && at[0] <= h.x + h.w && at[1] >= h.y && at[1] <= h.y + h.h;
     const box = !at ? this.home : close || !inHome ? this.boxOf([at], 0.2, 70) : this.home;
+    if (!close) this.startBox = box;
     if (instant) {
       cancelAnimationFrame(this.anim);
       this.flying = false;
@@ -427,6 +594,7 @@ export class Maps {
    * :param nodes: Every crawl node so far.
    */
   update(node, nodes) {
+    this.crawlNodes = nodes;
     const known = this.config.nodes.find((n) => n.origins.includes(node.origin));
     const dot = known?.place ? this.dots[known.place] : null;
     if (dot) dot.classList.toggle("asking", node.state === "asking");
@@ -451,7 +619,15 @@ export class Maps {
       return;
     }
     this.drawn.set(node.base, true);
-    if (dot && node.state === "live") dot.classList.add("reached");
+    if (dot && node.state === "live") {
+      dot.classList.add("reached");
+      if (!this.reduced && p) {
+        // One short ping when a node answers: the only motion that is not a camera move.
+        const ping = el("circle", { cx: p[0], cy: p[1], r: 1, class: "ping" }, this.selLayer);
+        ping.dataset.px = 18;
+        setTimeout(() => ping.remove(), 1300);
+      }
+    }
     if (p && node.state === "live" && node.kind === "university" && !this.dotsLayer.querySelector(`.uni-ring[data-base="${CSS.escape(node.base)}"]`)) {
       // A university shares its lab's city: a ring around the dot, not a second dot.
       const ring = el("circle", { cx: p[0], cy: p[1], r: 1, class: "uni-ring", "data-base": node.base });
@@ -516,6 +692,7 @@ export class Maps {
       const m = el("rect", { class: "agreement", x: at[0], y: at[1], width: 1, height: 1 }, this.dotsLayer);
       m.dataset.px = 3.5;
       m.at = at;
+      m.partner = p;
       el("title", {}, m).textContent = `${p.name}: ${KIND_WORDS[p.kind] || "agreement"} with ${p.of}`;
       const label = html("div", "map-label minor agreement", (p.city || p.name).replace(/\s*\(.*\)$/, ""), this.labels);
       this.overlays.push({ el: label, at, side: "right", minor: true, agreement: true });
@@ -524,6 +701,7 @@ export class Maps {
   }
 
   finish(nodes, matchCount, partners = []) {
+    this.crawlNodes = nodes;
     this.dotsLayer.querySelectorAll(".agreement").forEach((m) => m.remove());
     this.overlays = this.overlays.filter((o) => { if (o.agreement) o.el.remove(); return !o.agreement; });
     this.root.places.querySelectorAll("li.agreement").forEach((li) => li.remove());
@@ -560,7 +738,11 @@ export class Maps {
           this.routes.querySelector(`.seg[data-to="${CSS.escape(walk.base)}"]`)?.classList.add("route");
           walk = nodes.find((n) => n.base === walk.parent) || null;
         }
-        if (known?.place) this.dots[known.place]?.classList.add("dest");
+        const dest = known?.place && this.dots[known.place];
+        if (dest) {
+          dest.classList.add("dest");
+          dest.dataset.px = 8;
+        }
       }
     }
     this.routes.querySelectorAll(".seg.halo").forEach((h) => h.remove());
@@ -632,10 +814,12 @@ export class Maps {
    */
   drawStops(path, nodes) {
     this.clearStops();
+    this.routeNodes = [];
     if (!path.length) {
       this.updateUnder();
       return;
     }
+    this.routeNodes = path;
     const stops = path.map((n, i) => {
       const known = this.config.nodes.find((c) => c.origins.includes(n.origin));
       return { node: n, n: i + 1, id: known?.id || null, at: this.position(n, nodes) };
@@ -686,7 +870,8 @@ export class Maps {
         this.setMode("route");
         this.markView(null);
         b.setAttribute("aria-current", "location");
-        this.fly(this.boxOf([s.at], 0.2, 70));
+        if (this.onSelectNode) this.onSelectNode(s.node.base, b);
+        else this.fly(this.boxOf([s.at], 0.2, 70));
         this.announce(`Showing stop ${s.n} of ${stops.length}: ${s.node.label}`);
       });
     });
@@ -746,7 +931,8 @@ export class Maps {
     // Use the first corner that covers no badge.
     const iw = this.inset.offsetWidth, ih = this.inset.offsetHeight, m = 8;
     const pts = [...badgeAt.values()].map((b) => b.px);
-    const corners = [["tl", m, m], ["bl", m, FH - ih - m], ["tr", FW - iw - m, m], ["br", FW - iw - m, FH - ih - m]];
+    // The legend sits bottom left and the zoom buttons top right: the inset uses the other corners.
+    const corners = [["tl", m, m], ["br", FW - iw - m, FH - ih - m]];
     const free = corners.find(([, x, y]) => !pts.some(([a, b]) => a > x - 14 && a < x + iw + 14 && b > y - 14 && b < y + ih + 14));
     if (!free) { this.inset.hidden = true; return; }
     this.inset.dataset.corner = free[0];

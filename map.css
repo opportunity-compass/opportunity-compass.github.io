@@ -1,90 +1,192 @@
-/* The travelling map: route stops, the chips under the map, the view buttons, the inset.
-   Labels are placed in pixels by maps.js (flipped and clamped inside the frame), so the
-   translate offsets in styles.css are switched off for placed labels. */
-#travel-map .placed { transform: none; }
+/* The map: the centre of the page. Sizes are multiplied by --k (map units per screen pixel,
+   set by maps.js), so dots and lines keep their size on screen at any zoom. Labels are placed
+   in pixels by maps.js. Orange is the journey; blue a node that answered; grey not asked; red blocked. */
+.map-stage { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #E6EDF5; }
+.map-frame { position: relative; }
+.travel-frame { width: 100%; aspect-ratio: 16 / 10; max-height: max(380px, calc(100vh - 230px)); min-height: 300px; overflow: hidden; touch-action: pan-y pinch-zoom; cursor: grab; }
+.travel-frame.dragging { cursor: grabbing; }
+.travel-frame:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; }
+.travel-frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+.map-labels { position: absolute; inset: 0; pointer-events: none; }
 
-/* Numbered stops: a dark disc on the dot, readable on land, sea and the yellow halo. */
-#travel-map .stop-badge {
-  position: absolute; transform: translate(-50%, -50%); z-index: 2;
-  min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 999px; background: var(--ink); color: #fff; border: 2px solid #fff;
-  font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap;
-  box-shadow: 0 1px 3px rgba(23, 33, 43, 0.35); pointer-events: none;
+/* Land and sea: quiet, so the network reads first. */
+.travel-frame .sea { fill: #E6EDF5; }
+.travel-frame .land { fill: #FFFFFF; }
+.travel-frame .borders { fill: none; stroke: #D3DCE7; stroke-width: calc(var(--k) * 0.8px); }
+
+/* Places and nodes */
+.travel-frame .dot.partner { fill: #B4C0CF; stroke: #fff; stroke-width: calc(var(--k) * 1px); }
+.travel-frame .dot.live { fill: #fff; stroke: #64748B; stroke-width: calc(var(--k) * 2.5px); }
+.travel-frame .dot.live.reached { fill: var(--blue); stroke: #fff; stroke-width: calc(var(--k) * 2px); }
+.travel-frame .dot.asking { fill: var(--orange); stroke: var(--navy); stroke-width: calc(var(--k) * 2px); }
+.travel-frame .dot.dest { fill: var(--orange); stroke: var(--navy); stroke-width: calc(var(--k) * 2.5px); }
+.travel-frame .uni-ring { fill: none; stroke: var(--blue); stroke-width: calc(var(--k) * 2px); stroke-dasharray: calc(var(--k) * 3px) calc(var(--k) * 2.5px); }
+.travel-frame .agreement { fill: #fff; stroke: var(--slate); stroke-width: calc(var(--k) * 1.5px); }
+
+/* Links the request travelled */
+.seg { fill: none; stroke-linecap: round; }
+.travel-frame .seg.ok { stroke: var(--orange); stroke-width: calc(var(--k) * 2.5px); }
+.travel-frame .seg.route { stroke-width: calc(var(--k) * 3.5px); }
+.travel-frame .seg.halo { stroke: #fff; stroke-width: calc(var(--k) * 9px); opacity: 0.9; }
+.travel-frame .seg.on-path.route { stroke: var(--orange); stroke-width: calc(var(--k) * 5px); }
+.travel-frame .seg.blocked { stroke: var(--red); stroke-width: calc(var(--k) * 2.5px); stroke-dasharray: calc(var(--k) * 6px) calc(var(--k) * 5px); }
+.travel-frame .seg.silent { stroke: #94A3B8; stroke-width: calc(var(--k) * 2px); stroke-dasharray: calc(var(--k) * 2px) calc(var(--k) * 5px); }
+.travel-frame .seg.hl { stroke: var(--navy); stroke-width: calc(var(--k) * 4.5px); opacity: 1 !important; }
+.travel-frame .marker .x { stroke: var(--red); stroke-width: calc(var(--k) * 3.5px); stroke-linecap: round; }
+.travel-frame .marker .ring { fill: #fff; stroke: #64748B; stroke-width: calc(var(--k) * 2px); stroke-dasharray: calc(var(--k) * 3px) calc(var(--k) * 3px); }
+.travel-frame .sel-ring { fill: none; stroke: var(--navy); stroke-width: calc(var(--k) * 2.5px); }
+.travel-frame .ping { fill: none; stroke: var(--blue); stroke-width: calc(var(--k) * 2px); transform-box: fill-box; transform-origin: center; animation: ping 1.2s ease-out forwards; }
+@keyframes ping { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+/* Labels */
+.map-label { position: absolute; font-size: 12px; color: var(--slate); line-height: 1.2; white-space: nowrap; }
+.travel-frame .map-label { transform: translate(10px, -50%); }
+.travel-frame .map-label.side-left { transform: translate(calc(-100% - 10px), -50%); text-align: right; }
+#travel-map .placed { transform: none; }
+.travel-frame .map-label.minor { font-size: 11px; color: var(--muted); }
+#travel-map .map-labels .map-label.node { z-index: 1; width: max-content; max-width: 180px; white-space: normal; font-size: 12px; line-height: 1.25; color: var(--text); background: rgba(255, 255, 255, 0.95); padding: 3px 7px; border-radius: 3px; border: 1px solid var(--line); }
+.map-label.node strong { display: block; font-size: 13.5px; color: var(--navy); }
+.map-label.node span { display: block; }
+.map-label.node .org { color: var(--slate); }
+.map-label.node .count { color: var(--muted); }
+.map-label.node .count.match { color: var(--green); font-weight: 700; }
+.map-label.node .uni-count { white-space: normal; }
+.travel-frame.zoomed-out .map-label.node .org { display: none; }
+.blocked-note, .node-note { position: absolute; width: max-content; max-width: min(260px, 40%); white-space: normal; font-size: 12px; line-height: 1.3; color: var(--red); background: rgba(255, 255, 255, 0.95); padding: 3px 6px; border-radius: 3px; border: 1px solid #F1C9C6; }
+.node-note { color: var(--slate); border-color: var(--line); }
+.travel-frame .blocked-note.side-right, .travel-frame .node-note.side-right { transform: translate(12px, -50%); }
+.travel-frame .blocked-note.side-left, .travel-frame .node-note.side-left { transform: translate(calc(-100% - 12px), -50%); text-align: right; }
+.travel-frame.zoomed-out .blocked-note .reasons, .travel-frame.zoomed-out .node-note .reasons { display: none; }
+
+/* Numbered stops: orange discs, navy numbers (4.9:1). */
+#travel-map .stop-badge, .map-route .route-chip .n, .lg.route i {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+  background: var(--orange); color: var(--navy); font-size: 12px; font-weight: 800; line-height: 1; font-style: normal;
 }
+#travel-map .stop-badge { position: absolute; transform: translate(-50%, -50%); z-index: 2; border: 2px solid #fff; white-space: nowrap; box-shadow: 0 0 0 1px var(--navy); pointer-events: none; }
 #travel-map .stop-badge[hidden] { display: none; }
-#travel-map .map-labels .map-label.node { z-index: 1; background: rgba(255, 255, 255, 0.96); padding: 3px 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.12); }
 
 /* "Your route": the rest of the search steps back. */
 #travel-map.route-mode .seg.silent, #travel-map.route-mode .seg.blocked,
 #travel-map.route-mode .marker, #travel-map.route-mode .agreement,
-#travel-map.route-mode .seg.ok:not(.route) { opacity: 0.18; }
-/* Only the real route is lit: matching paths that are not on it (London to Guangzhou) step back too. */
+#travel-map.route-mode .seg.ok:not(.route) { opacity: 0.25; }
 #travel-map.route-mode .routes .seg.route:not(.on-path),
-#travel-map.route-mode .routes .seg.halo:not(.on-path) { opacity: 0.18; }
+#travel-map.route-mode .routes .seg.halo:not(.on-path) { opacity: 0.25; }
 #travel-map.route-mode .map-label.minor { display: none; }
-/* Dimmed labels keep their text at full strength (contrast); only the card behind them softens. */
-#travel-map.route-mode .map-label.node:not(.on-route) { background: rgba(255, 255, 255, 0.82); box-shadow: none; }
-#travel-map .seg.on-path.route { stroke: var(--blue-dark); }
+#travel-map.route-mode .map-label.node:not(.on-route) { background: rgba(255, 255, 255, 0.85); }
+#travel-map.has-selection .routes .seg:not(.hl):not(.halo) { opacity: 0.35; }
 
-/* The inset: the European stops, which crowd each other when the camera shows the world. */
+/* The inset: the European stops, when the camera shows the world. */
 #travel-map .map-inset {
-  position: absolute; z-index: 3; width: clamp(130px, 26%, 240px); aspect-ratio: 4 / 3;
-  padding: 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden;
-  background: var(--wash); cursor: zoom-in; box-shadow: 0 2px 8px rgba(23, 33, 43, 0.2); font: inherit;
+  position: absolute; z-index: 3; width: clamp(130px, 24%, 220px); aspect-ratio: 4 / 3;
+  padding: 0; border: 1px solid var(--navy); border-radius: 4px; overflow: hidden;
+  background: #E6EDF5; cursor: zoom-in; font: inherit;
 }
 #travel-map .map-inset[hidden] { display: none; }
-#travel-map .map-inset[data-corner="tl"] { left: 8px; top: 8px; }
-#travel-map .map-inset[data-corner="bl"] { left: 8px; bottom: 8px; }
-#travel-map .map-inset[data-corner="tr"] { right: 8px; top: 8px; }
-#travel-map .map-inset[data-corner="br"] { right: 8px; bottom: 8px; }
-#travel-map .map-inset:focus-visible,
-.map-route .route-chip:focus-visible,
-.map-views button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
+#travel-map .map-inset[data-corner="tl"] { left: 10px; top: 10px; }
+#travel-map .map-inset[data-corner="bl"] { left: 10px; bottom: 10px; }
+#travel-map .map-inset[data-corner="tr"] { right: 10px; top: 10px; }
+#travel-map .map-inset[data-corner="br"] { right: 10px; bottom: 10px; }
+#travel-map .map-inset:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
 #travel-map .map-inset svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#travel-map .map-inset .sea { fill: var(--wash); }
-#travel-map .map-inset use { fill: #DCE2EA; stroke: #fff; stroke-width: calc(var(--k) * 1px); }
-#travel-map .map-inset .seg.ok { stroke-width: calc(var(--k) * 3px); }
-#travel-map .map-inset .seg.halo { stroke-width: calc(var(--k) * 9px); }
+#travel-map .map-inset .sea { fill: #E6EDF5; }
+#travel-map .map-inset use { fill: #fff; stroke: #D3DCE7; stroke-width: calc(var(--k) * 1px); }
+#travel-map .map-inset .seg.ok { stroke: var(--orange); stroke-width: calc(var(--k) * 3px); }
+#travel-map .map-inset .seg.halo { stroke: #fff; stroke-width: calc(var(--k) * 8px); }
 #travel-map .map-inset .inset-badges { position: absolute; inset: 0; }
 #travel-map .map-inset .stop-badge { min-width: 20px; height: 20px; font-size: 11px; }
-#travel-map .map-inset .inset-cap {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; text-align: left;
-  font-size: 11px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, 0.88);
-}
+#travel-map .map-inset .inset-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; text-align: left; font-size: 11px; font-weight: 600; color: var(--navy); background: rgba(255, 255, 255, 0.92); }
 
-/* Under the map: the route as chips on the left, the two views on the right. */
+/* Zoom and recentre */
+.map-controls { position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; flex-direction: column; border: 1px solid #B8C3D1; border-radius: 4px; background: #fff; overflow: hidden; }
+.map-controls button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: #fff; color: var(--navy); }
+.map-controls button + button { border-top: 1px solid var(--line); }
+.map-controls button:hover { background: var(--wash); }
+.map-controls button:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; }
+
+/* Legend, on the map */
+.legend-box { position: absolute; left: 10px; bottom: 10px; z-index: 4; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line); border-radius: 4px; font-size: 11.5px; }
+.legend-box > summary { cursor: pointer; min-height: 28px; padding: 5px 10px; font-weight: 700; font-size: 12px; color: var(--navy); }
+.legend-box[open] > summary { padding-bottom: 0; }
+.legend { list-style: none; margin: 0; padding: 4px 10px 8px; display: grid; gap: 3px; line-height: 1.3; color: var(--text); }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.lg { flex: none; display: inline-block; width: 22px; text-align: center; position: relative; height: 14px; }
+.lg::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
+.lg.route::before { width: 22px; height: 4px; border-radius: 2px; background: var(--orange); }
+.lg.route i { position: relative; min-width: 14px; height: 14px; padding: 0; font-size: 9px; border: 1px solid #fff; }
+.lg.asking::before { width: 11px; height: 11px; background: var(--orange); border: 2px solid var(--navy); }
+.lg.live::before { width: 11px; height: 11px; background: var(--blue); border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--blue); }
+.lg.dest::before { width: 14px; height: 14px; background: var(--orange); border: 2px solid var(--navy); }
+.lg.idle::before { width: 11px; height: 11px; background: #fff; border: 2px solid #64748B; }
+.lg.uni::before { width: 14px; height: 14px; border: 1.5px dashed var(--blue); }
+.lg.blocked { color: var(--red); font-weight: 800; font-size: 13px; line-height: 14px; }
+.lg.partner::before { width: 7px; height: 7px; background: #B4C0CF; }
+.lg.agreement::before { width: 8px; height: 8px; border-radius: 0; background: #fff; border: 1.5px solid var(--slate); }
+
+/* Node panel: small, on the map; a bottom sheet on a phone. */
+.node-panel { position: absolute; top: 10px; right: 54px; z-index: 5; width: min(290px, calc(100% - 74px)); max-height: calc(100% - 20px); overflow: auto; background: #fff; border: 1px solid #B8C3D1; border-top: 3px solid var(--navy); border-radius: 4px; padding: 10px 12px 12px; font-size: 13px; box-shadow: 0 6px 18px rgba(18, 59, 104, 0.14); }
+.node-panel[hidden] { display: none; }
+.node-panel:focus { outline: none; }
+.node-panel:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.node-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.node-panel h3 { font-size: 15px; font-weight: 800; line-height: 1.25; padding-top: 3px; }
+.icon-btn { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--slate); }
+.icon-btn:hover { background: var(--wash); color: var(--navy); }
+.np-node + .np-node { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.np-node h4 { font-size: 13.5px; margin-bottom: 4px; }
+.np-list { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
+.np-list dt { color: var(--muted); font-weight: 600; }
+.np-list dd { margin: 0; overflow-wrap: anywhere; }
+.np-place, .np-sub { color: var(--muted); margin-bottom: 6px; }
+.np-sub { margin: 8px 0 2px; font-weight: 600; }
+.np-reasons, .np-inst { margin: 6px 0 0; padding-left: 18px; }
+.np-reasons { color: var(--red); }
+.np-origin { margin-top: 6px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.np-node .link-btn, .np-link { display: inline-block; margin-top: 6px; font-size: 13px; }
+
+/* Under the map: the route as chips, the two views. */
 .map-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; }
 .map-under[hidden] { display: none; }
 .map-route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.map-route-head { font-size: 14px; font-weight: 600; color: var(--grey-dark); }
+.map-route-head { font-size: 13px; font-weight: 700; color: var(--navy); }
 .map-route .route-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
 .map-route .route-chips li { display: inline-flex; align-items: center; }
-.map-route .route-chip {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 4px;
-  font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); cursor: pointer;
-}
-.map-route .route-chip .n {
-  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
-  border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700;
-}
-.map-route .route-chip:hover { border-color: var(--ink); }
-.map-route .route-chip[aria-current] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.map-route .route-chip:disabled { cursor: default; color: var(--grey); }
-.map-route .sep { margin: 0 4px; }
-.map-under .map-views { position: static; margin-left: auto; }
-.map-under .map-views[hidden] { display: none; }
-
-@media (max-width: 640px) {
-  .map-under { flex-direction: column; align-items: stretch; }
-  .map-under .map-views { margin-left: 0; justify-content: flex-end; }
-  .map-route .route-chip { font-size: 13px; }
-  #travel-map .stop-badge { min-width: 20px; height: 20px; font-size: 11px; }
-}
+.map-route .route-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px 2px 4px; font: inherit; font-size: 13px; font-weight: 600; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.map-route .route-chip:hover { border-color: var(--navy); }
+.map-route .route-chip[aria-current] { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.map-route .route-chip:disabled { cursor: default; color: var(--muted); }
+.map-route .route-chip:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.map-route .sep { margin: 0 4px; color: var(--orange); font-weight: 800; }
+.map-views { display: flex; gap: 0; margin-left: auto; border: 1px solid var(--navy); border-radius: 4px; overflow: hidden; }
+.map-views[hidden] { display: none; }
+.map-views button { font: inherit; font-size: 13px; font-weight: 700; min-height: 32px; padding: 4px 12px; border: 0; background: #fff; color: var(--navy); cursor: pointer; }
+.map-views button[hidden] { display: none; }
+.map-views button + button { border-left: 1px solid var(--navy); }
+.map-views button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.map-views button:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; position: relative; }
 
 @media (prefers-reduced-motion: no-preference) {
   #travel-map .map-label.node, #travel-map .seg { transition: opacity 0.3s ease; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .travel-frame .ping { display: none; }
+}
 
-/* A label never grows past its card: long lines wrap instead of running over the frame edge. */
-#travel-map .map-label.node .uni-count { white-space: normal; }
+@media (max-width: 899px) {
+  .travel-frame { aspect-ratio: 4 / 3; max-height: 70vh; }
+  /* The legend goes under the map, so it never covers a node on a small screen. */
+  .legend-box { position: static; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .node-panel { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 60vh; border-radius: 10px 10px 0 0; border-width: 3px 0 0; padding: 12px 16px 18px; z-index: 60; box-shadow: 0 -8px 24px rgba(18, 59, 104, 0.2); }
+}
+@media (max-width: 640px) {
+  #travel-map .map-labels .map-label.node { max-width: 120px; font-size: 11px; }
+  .map-label.node strong { font-size: 12px; }
+  .map-label.node .org, .map-label.minor { display: none; }
+  .blocked-note, .node-note { font-size: 11px; }
+  .blocked-note .reasons, .node-note .reasons { display: none; }
+  .map-under { flex-direction: column; align-items: stretch; }
+  .map-views { margin-left: 0; align-self: flex-end; }
+  #travel-map .stop-badge { min-width: 20px; height: 20px; font-size: 11px; }
+}
