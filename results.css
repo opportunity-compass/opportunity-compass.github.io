@@ -1,35 +1,23 @@
 /* Results, transparency log and receipt. Loaded after styles.css and map.css. */
 
 /* ---- Heading row ---- */
-.calls .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
+.calls .sec-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .calls .sec-head h2 { font-size: 20px; font-weight: 800; }
-#dep-date { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 12.5px; }
+#dep-date { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font-size: 12.5px; }
 #dep-date .dep-notopic { font-weight: 700; color: var(--text); }
 body:not(.searched) .calls { display: none; }
 .results:focus { outline: none; }
 .results { display: flex; flex-direction: column; gap: 26px; }
 
-/* ---- Summary strip (C2) ---- */
-#summary-strip { margin: 12px 0 14px; }
+/* ---- Summary line (C2): the counts are in the row under the map; here, links to each part ---- */
+#summary-strip { margin: 10px 0 12px; }
 #summary-strip[hidden] { display: none; }
-.summary-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.summary-list.has-failed { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-.summary-list .sum a { display: flex; flex-direction: column; gap: 1px; height: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--text); background: #fff; }
-.summary-list .sum a:hover { border-color: var(--navy); }
-.summary-list .sum-n { font-size: 24px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--navy); }
-.summary-list .sum-t { font-size: 13px; font-weight: 600; }
-.summary-list .sum-sub { font-size: 12px; color: var(--muted); }
-.summary-list .sum.sum-open a { border-left: 4px solid var(--green); }
-.summary-list .sum.sum-open .sum-n { color: var(--green); }
-.summary-list .sum.sum-not .sum-n { color: var(--slate); }
-.summary-list .sum.sum-blocked a { border-left: 4px solid var(--red); }
-.summary-list .sum.sum-blocked .sum-n { color: var(--red); }
-.summary-list .sum.sum-blocked.zero a { border-left: 1px solid var(--line); }
-.summary-list .sum.sum-blocked.zero .sum-n { color: var(--slate); }
-.summary-list .sum.sum-receipt .sum-n { color: var(--blue-text); }
-.summary-list .sum.zero .sum-n { font-weight: 600; }
-.summary-list .sum.sum-failed a { border-left: 4px solid #C77700; background: var(--amber-tint); }
-.summary-list .sum.sum-failed .sum-n { color: var(--amber); }
+.summary-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; font-size: 13.5px; color: var(--slate); }
+.summary-list .sum-lead { font-weight: 600; margin-right: 6px; }
+.summary-list .sum + .sum::before { content: "·"; margin: 0 8px; color: var(--muted); }
+.summary-list .sum a { display: inline-block; min-height: 24px; padding: 2px 0; font-weight: 600; }
+.summary-list .sum-sub { color: var(--muted); }
+.summary-list .sum.sum-failed a { color: var(--amber); }
 
 /* ---- Blocked node card (C4) ---- */
 #results .blocked-box { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 14px; }
@@ -167,12 +155,9 @@ button.log-body:hover { background: var(--wash); }
 .receipt-replay[hidden] { display: none; }
 
 @media (max-width: 899px) {
-  .summary-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .log-list { max-height: none; }
 }
 @media (max-width: 640px) {
-  .summary-list .sum-n { font-size: 21px; }
-  #dep-date { align-items: flex-start; text-align: left; }
   .cards { grid-template-columns: 1fr; }
   .jump-results { width: 100%; justify-content: center; }
   .card-foot .show-on-map { margin-left: 0; }

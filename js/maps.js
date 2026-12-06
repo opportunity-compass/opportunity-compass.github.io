@@ -53,6 +53,7 @@ function equalEarth(lon, lat) {
   return [lambda * Math.cos(l) / (M * (A1 + 3 * A2 * l2 + l6 * (7 * A3 + 9 * A4 * l2))), l * (A1 + A2 * l2 + l6 * (A3 + A4 * l2))];
 }
 
+const COUNTRY = { hamilton: "NZ", guangzhou: "China" }; // for the edge markers
 const KIND_WORDS = { erasmus: "Erasmus agreement", double_degree: "double degree", alliance: "alliance", joint_programme: "joint programme", bilateral: "bilateral agreement" };
 
 /**
@@ -76,6 +77,8 @@ export class Maps {
     this.crawlNodes = []; // the nodes of the current search, as crawl() reports them
     this.routeNodes = []; // the numbered route, start to the farthest stop with matching calls
     this.onSelect = null; // (selection) -> void: a dot was clicked
+    this.legendTouched = false; // the visitor opened or folded the legend themselves
+    this.edges = []; // edge markers for route stops outside the frame
   }
 
   async load() {
@@ -144,6 +147,23 @@ export class Maps {
     stage?.querySelector("#map-zoom-in")?.addEventListener("click", () => this.zoomBy(0.6));
     stage?.querySelector("#map-zoom-out")?.addEventListener("click", () => this.zoomBy(1 / 0.6));
     stage?.querySelector("#map-recentre")?.addEventListener("click", () => this.recentre());
+    // The legend: open before a search, folded once it finishes, unless the visitor chose.
+    this.legend = stage?.querySelector(".legend-box") || null;
+    if (this.legend) {
+      this.legend.querySelector("summary")?.addEventListener("click", () => { this.legendTouched = true; });
+      this.legend.addEventListener("toggle", () => { if (!this.flying) this.apply(); });
+    }
+    // On a phone the node panel is a bottom sheet: close it once the map has mostly scrolled
+    // out of view, so it never sits over the results.
+    const panel = stage?.querySelector("#node-panel");
+    if (panel && stage && typeof IntersectionObserver === "function") {
+      new IntersectionObserver((entries) => {
+        const e = entries[entries.length - 1];
+        if (e.intersectionRatio >= 0.5 || panel.hidden || getComputedStyle(panel).position !== "fixed") return;
+        const close = panel.querySelector("#node-panel-close");
+        if (close) close.click(); else panel.hidden = true;
+      }, { threshold: [0, 0.25, 0.5, 0.75, 1] }).observe(stage);
+    }
     frame.addEventListener("keydown", (e) => {
       if (e.target !== frame || e.altKey || e.ctrlKey || e.metaKey) return;
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -423,49 +443,79 @@ export class Maps {
       o.el.classList.add("placed");
       shown.push({ o, px, gap: b ? b.w / 2 + 5 : o.minor ? 7 : o.note ? 12 : 10 });
     }
-    // Measure every shown label in one pass, then place them: on the side asked for when the
-    // label fits there, else the other side, else above or below; always clamped inside the
-    // frame, and clear of the stop badges and of labels already placed when there is room.
-    const sizes = shown.map((s) => [s.o.el.offsetWidth, s.o.el.offsetHeight]);
+    // Place the labels: on the side asked for when the label fits there, else the other side,
+    // else above or below; always inside the frame, and never on a stop badge, on the legend or
+    // the zoom buttons, or on another label. A label that still cannot fit is shortened (its
+    // organisation line goes, then it narrows) and the pass runs again.
     const M = 4;
+    const fr = frame.getBoundingClientRect();
+    const blockers = [];
+    const stage = frame.closest(".map-stage");
+    for (const box of [this.legend, stage?.querySelector(".map-controls"), stage?.querySelector("#node-panel")]) {
+      if (!box || box.hidden || getComputedStyle(box).position !== "absolute") continue;
+      const r = box.getBoundingClientRect();
+      if (r.width) blockers.push({ l: r.left - fr.left - 4, t: r.top - fr.top - 4, r: r.right - fr.left + 4, b: r.bottom - fr.top + 4 });
+    }
+    blockers.push(...this.applyEdges(FW, FH, blockers)); // edge markers are placed first; labels keep clear of them
     const badges = [...badgeAt.values()].map((b) => ({ l: b.px[0] - b.w / 2 - 2, t: b.px[1] - 13, r: b.px[0] + b.w / 2 + 2, b: b.px[1] + 13 }));
-    const taken = [];
     const area = (a, list) => list.reduce((sum, o) => sum + Math.max(0, Math.min(a.r, o.r) - Math.max(a.l, o.l)) * Math.max(0, Math.min(a.b, o.b) - Math.max(a.t, o.t)), 0);
-    shown.forEach(({ o, px, gap }, i) => {
-      const [w, h] = sizes[i];
-      const first = o.side === "left" ? "left" : "right";
-      const other = first === "left" ? "right" : "left";
-      const sx = { left: px[0] - gap - w, right: px[0] + gap };
-      const mid = px[1] + (o.dy || 0) - h / 2;
-      // Candidates, with a cost for moving away from the preferred spot: beside the dot (its own
-      // side first, sliding up or down), then centred above or below it.
-      const cands = [];
-      for (let d = 0; d <= 90; d += 10) {
-        for (const side of [first, other]) {
-          for (const y of d ? [mid + d, mid - d] : [mid]) cands.push({ side, x: sx[side], y, cost: (side === first ? 0 : 15) + (d ? 20 + d : 0), strict: true });
+    const level = new Map(); // label → how far it has been shortened (0, 1, 2)
+    let results = [];
+    for (let pass = 0; pass < 4; pass++) {
+      for (const { o } of shown) {
+        const n = level.get(o) || 0;
+        o.el.classList.toggle("compact", n >= 1);
+        o.el.classList.toggle("compact2", n >= 2);
+      }
+      const sizes = shown.map((s) => [s.o.el.offsetWidth, s.o.el.offsetHeight]);
+      const taken = [];
+      const clashed = [];
+      results = shown.map(({ o, px, gap }, i) => {
+        const [w, h] = sizes[i];
+        const first = o.side === "left" ? "left" : "right";
+        const other = first === "left" ? "right" : "left";
+        const sx = { left: px[0] - gap - w, right: px[0] + gap };
+        const mid = px[1] + (o.dy || 0) - h / 2;
+        // Candidates, with a cost for moving away from the preferred spot: beside the dot (its own
+        // side first, sliding up or down), then centred above or below it, sliding sideways.
+        const cands = [];
+        for (let d = 0; d <= 150; d += 10) {
+          for (const side of [first, other]) {
+            for (const y of d ? [mid + d, mid - d] : [mid]) cands.push({ side, x: sx[side], y, cost: (side === first ? 0 : 15) + (d ? 20 + d : 0), strict: true });
+          }
+          for (const dx of d ? [0, d, -d] : [0]) {
+            cands.push({ side: first, x: px[0] - w / 2 + dx, y: px[1] + gap + d, cost: 30 + d + Math.abs(dx) / 2 });
+            cands.push({ side: first, x: px[0] - w / 2 + dx, y: px[1] - gap - h - d, cost: 30 + d + Math.abs(dx) / 2 });
+          }
         }
-        cands.push({ side: first, x: px[0] - w / 2, y: px[1] + gap + d, cost: 30 + d });
-        cands.push({ side: first, x: px[0] - w / 2, y: px[1] - gap - h - d, cost: 30 + d });
-      }
-      let best = null;
-      for (const c of cands) {
-        // A label beside its dot must fit on that side; a centred one may slide sideways.
-        const fits = !c.strict || (c.x >= M && c.x + w <= FW - M);
-        const l = w > FW - 2 * M ? M : Math.min(Math.max(c.x, M), FW - M - w);
-        const t = h > FH - 2 * M ? M : Math.min(Math.max(c.y, M), FH - M - h);
-        const rect = { l, t, r: l + w, b: t + h };
-        // Prefer a spot clear of the badges, then of other labels, then close to the dot.
-        const score = (fits ? 0 : 1e6) + 4 * area(rect, badges) + area(rect, taken) + c.cost;
-        if (!best || score < best.score) best = { score, rect, side: c.side };
-        if (score === 0) break;
-      }
-      taken.push(best.rect);
+        let best = null;
+        for (const c of cands) {
+          // A label beside its dot must fit on that side; a centred one may slide sideways.
+          const fits = !c.strict || (c.x >= M && c.x + w <= FW - M);
+          const l = w > FW - 2 * M ? M : Math.min(Math.max(c.x, M), FW - M - w);
+          const t = h > FH - 2 * M ? M : Math.min(Math.max(c.y, M), FH - M - h);
+          const rect = { l, t, r: l + w, b: t + h };
+          const clash = area(rect, taken) + area(rect, blockers);
+          const score = (fits ? 0 : 1e6) + 4 * area(rect, badges) + 40 * clash + c.cost;
+          if (!best || score < best.score) best = { score, rect, side: c.side, clash };
+          if (score === 0) break;
+        }
+        if (best.clash > 0) clashed.push(o);
+        taken.push(best.rect);
+        return best;
+      });
+      // Shorten the labels that still overlap, the latest-placed (least important) first.
+      const grow = clashed.filter((o) => (level.get(o) || 0) < 2);
+      if (!grow.length) break;
+      for (const o of grow) level.set(o, (level.get(o) || 0) + 1);
+    }
+    shown.forEach(({ o }, i) => {
+      const best = results[i];
       o.el.style.left = `${best.rect.l}px`;
       o.el.style.top = `${best.rect.t}px`;
       o.el.classList.toggle("side-left", best.side === "left");
       o.el.classList.toggle("side-right", best.side !== "left");
     });
-    this.applyInset(badgeAt, FW);
   }
 
   /**
@@ -525,6 +575,7 @@ export class Maps {
     this.flying = false;
     if (this.viewBar) this.viewBar.hidden = true;
     this.clearStops();
+    if (this.legend && !this.legendTouched) this.legend.open = true;
     this.setMode(null);
     this.updateUnder();
     this.drawn.clear();
@@ -757,7 +808,17 @@ export class Maps {
     const all = nodes.map((n) => this.position(n, nodes)).filter(Boolean);
     const path = this.routePath(nodes, matchCount);
     const route = path.map((n) => this.position(n, nodes)).filter(Boolean);
-    this.views = { route: route.length ? this.routeBox(route) : null, all: all.length ? this.boxOf(all, 0.16, 70) : null };
+    if (this.legend && !this.legendTouched) this.legend.open = false;
+    // Europe stays the main view: stops beyond it (Hamilton, Guangzhou) get an edge marker, not
+    // a zoomed-out world. "Whole search" still frames everything.
+    const h = this.home;
+    const inEurope = route.filter((p) => p[0] >= h.x && p[0] <= h.x + h.w && p[1] >= h.y && p[1] <= h.y + h.h);
+    let routeView = null;
+    if (route.length) {
+      if (inEurope.length === route.length || !inEurope.length) routeView = this.routeBox(route);
+      else routeView = inEurope.length >= 2 ? this.routeBox(inEurope) : { ...h };
+    }
+    this.views = { route: routeView, all: all.length ? this.boxOf(all, 0.16, 70) : null };
     this.drawStops(path, nodes);
     if (!this.views.route && !this.views.all) {
       // No stop has a place on the map (a start node the visitor typed in, skipped): keep the default view.
@@ -795,22 +856,22 @@ export class Maps {
     return path;
   }
 
-  /** Remove the route's badges, chips and inset. */
+  /** Remove the route's badges, chips and edge markers. */
   clearStops() {
     for (const b of this.badges) b.el.remove();
     this.badges = [];
     for (const l of Object.values(this.liveLabels || {})) l.classList.remove("on-route");
     this.chipBar?.remove();
     this.chipBar = null;
-    this.inset?.remove();
-    this.inset = null;
+    for (const e of this.edges) e.el.remove();
+    this.edges = [];
     this.routeSegs?.forEach((s) => s.classList.remove("on-path"));
     this.routeSegs = [];
   }
 
   /**
    * Number the route's stops on the map, list them as chips under it, and, when the first
-   * stops sit close together (Europe seen from the whole world), add an inset that shows them.
+   * stops sit close together (Europe seen from the whole world).
    */
   drawStops(path, nodes) {
     this.clearStops();
@@ -844,7 +905,7 @@ export class Maps {
       this.badges.push({ el: el2, at: g.at, nodes: [...ids], stops: g.stops });
       for (const id of ids) this.liveLabels[id]?.classList.add("on-route");
     }
-    // Segments on the path get the strongest line, also in the inset.
+    // Segments on the path get the strongest line, .
     for (const s of stops) {
       for (const seg of this.routes.querySelectorAll(`.seg[data-to="${CSS.escape(s.node.base)}"]`)) {
         seg.classList.add("on-path");
@@ -877,65 +938,69 @@ export class Maps {
     });
     this.under.prepend(this.chipBar);
 
-    // The inset: the stops inside Europe, when there are two places or more there.
-    const h = this.home;
-    const near = groups.filter((g) => g.at[0] >= h.x && g.at[0] <= h.x + h.w && g.at[1] >= h.y && g.at[1] <= h.y + h.h);
-    if (near.length >= 2 && near.length < groups.length) {
-      const ratio = 4 / 3;
-      const box = this.fitted(this.boxOf(near.map((g) => g.at), 0.45, 14), ratio);
-      const inset = html("button", "map-inset");
-      inset.type = "button";
-      const nums = near.flatMap((g) => g.stops.map((s) => s.n));
-      inset.setAttribute("aria-label", `Zoom to stops ${nums[0]} to ${nums[nums.length - 1]}`);
-      const svg = el("svg", { viewBox: `${box.x} ${box.y} ${box.w} ${box.h}`, "aria-hidden": "true", focusable: "false" }, inset);
-      svg.style.setProperty("--k", box.w / 150);
-      el("rect", { x: box.x - box.w, y: box.y - box.h, width: 3 * box.w, height: 3 * box.h, class: "sea" }, svg);
-      el("use", { href: "#travel-world" }, svg);
-      for (const seg of this.routeSegs) {
-        if (!seg.curve || seg.classList.contains("halo")) continue;
-        el("path", { d: partial(seg.curve, 1), class: "seg halo" }, svg);
-        el("path", { d: partial(seg.curve, 1), class: "seg ok route" }, svg);
-      }
-      const layer = html("span", "inset-badges", null, inset);
-      for (const g of near) {
-        const b = html("span", "stop-badge", g.stops.map((s) => s.n).join(","), layer);
-        b.style.left = `${(g.at[0] - box.x) / box.w * 100}%`;
-        b.style.top = `${(g.at[1] - box.y) / box.h * 100}%`;
-      }
-      html("span", "inset-cap", `Stops ${nums[0]}–${nums[nums.length - 1]}, closer`, inset);
-      inset.addEventListener("click", () => {
+    // Edge markers: a stop outside the frame gets an arrow at the frame border; a click flies there.
+    for (const g of groups) {
+      const first = g.stops[0];
+      const names = g.stops.map((x) => {
+        const place = this.config.nodes.find((c) => c.id === x.id)?.place;
+        const country = COUNTRY[place];
+        return `${x.node.label.replace(/\s*\(.*\)$/, "")}${country ? `, ${country}` : ""}`;
+      });
+      const name = [...new Set(names)].join(" / ");
+      const nums = g.stops.map((x) => x.n).join(", ");
+      const word = g.stops.length > 1 ? "stops" : "stop";
+      const b = html("button", "map-edge", null, this.labels);
+      b.type = "button";
+      b.hidden = true;
+      const arrow = html("span", "arrow", "\u2192", b);
+      arrow.setAttribute("aria-hidden", "true");
+      html("span", null, `${name} (${word} ${nums})`, b);
+      b.setAttribute("aria-label", `${word.charAt(0).toUpperCase()}${word.slice(1)} ${nums}: ${name}, outside this view. Fly there`);
+      b.addEventListener("click", () => {
         this.setMode("route");
         this.markView(null);
-        this.fly(this.boxOf(near.map((g) => g.at), 0.3, 40));
-        this.announce(`Showing the European stops, ${nums[0]} to ${nums[nums.length - 1]}`);
+        const chip = this.chipBar?.querySelectorAll(".route-chip")[stops.indexOf(first)] || b;
+        if (this.onSelectNode) this.onSelectNode(first.node.base, chip);
+        else this.fly(this.boxOf([g.at], 0.2, 70));
+        this.announce(`Showing ${word} ${nums}: ${name}`);
       });
-      this.inset = inset;
-      this.insetNear = near;
-      this.root.map.append(inset);
+      this.edges.push({ el: b, arrow, at: g.at });
     }
     this.updateUnder();
   }
 
-  /** Show the inset only in the route view, and only when its stops crowd each other on screen. */
-  applyInset(badgeAt, FW) {
-    if (!this.inset) return;
+  /**
+   * Route stops that are off the frame: a marker on the frame border, on the line from the
+   * frame's centre towards the stop, with an arrow that points the way. Stops in view get none.
+   */
+  applyEdges(FW, FH, blockers) {
+    const placed = [];
+    if (!this.edges.length) return placed;
     const v = this.view;
-    const FH = this.root.map.clientHeight;
-    const px = this.insetNear.map((g) => [(g.at[0] - v.x) / v.w * FW, (g.at[1] - v.y) / v.h * FH]);
-    let close = Infinity;
-    for (let i = 0; i < px.length; i++) for (let j = i + 1; j < px.length; j++) close = Math.min(close, Math.hypot(px[i][0] - px[j][0], px[i][1] - px[j][1]));
-    const onScreen = px.some(([x, y]) => x >= 0 && x <= FW && y >= 0 && y <= FH);
-    const show = this.mode === "route" && onScreen && close < 30 && FW >= 280;
-    this.inset.hidden = !show;
-    if (!show) return;
-    // Use the first corner that covers no badge.
-    const iw = this.inset.offsetWidth, ih = this.inset.offsetHeight, m = 8;
-    const pts = [...badgeAt.values()].map((b) => b.px);
-    // The legend sits bottom left and the zoom buttons top right: the inset uses the other corners.
-    const corners = [["tl", m, m], ["br", FW - iw - m, FH - ih - m]];
-    const free = corners.find(([, x, y]) => !pts.some(([a, b]) => a > x - 14 && a < x + iw + 14 && b > y - 14 && b < y + ih + 14));
-    if (!free) { this.inset.hidden = true; return; }
-    this.inset.dataset.corner = free[0];
+    for (const e of this.edges) {
+      const x = (e.at[0] - v.x) / v.w * FW, y = (e.at[1] - v.y) / v.h * FH;
+      const out = x < 0 || x > FW || y < 0 || y > FH;
+      e.el.hidden = !out;
+      if (!out) continue;
+      const w = e.el.offsetWidth, h = e.el.offsetHeight, m = 8;
+      const dx = x - FW / 2, dy = y - FH / 2;
+      const t = Math.min((FW / 2 - m - w / 2) / Math.max(Math.abs(dx), 1e-6), (FH / 2 - m - h / 2) / Math.max(Math.abs(dy), 1e-6));
+      let cx = FW / 2 + dx * t, cy = FH / 2 + dy * t;
+      // Keep clear of the zoom buttons, the legend and other edge markers: slide along the border.
+      const clash = (cx0, cy0) => [...blockers, ...placed].some((r) => cx0 + w / 2 > r.l && cx0 - w / 2 < r.r && cy0 + h / 2 > r.t && cy0 - h / 2 < r.b);
+      const slideX = Math.abs(dy) * FW > Math.abs(dx) * FH; // on the top or bottom border
+      for (let i = 1; i < 40 && clash(cx, cy); i += 1) {
+        const step = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 8;
+        const nx = slideX ? Math.min(Math.max(FW / 2 + dx * t + step, m + w / 2), FW - m - w / 2) : cx;
+        const ny = slideX ? cy : Math.min(Math.max(FH / 2 + dy * t + step, m + h / 2), FH - m - h / 2);
+        if (!clash(nx, ny)) { cx = nx; cy = ny; break; }
+      }
+      placed.push({ l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 });
+      e.el.style.left = `${cx - w / 2}px`;
+      e.el.style.top = `${cy - h / 2}px`;
+      e.arrow.style.transform = `rotate(${Math.atan2(y - cy, x - cx)}rad)`;
+    }
+    return placed;
   }
 
   /** "route" fades the rest of the search; "all" shows it; null is the plain map. */

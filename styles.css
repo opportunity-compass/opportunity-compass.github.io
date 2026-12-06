@@ -81,7 +81,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 }
 @media (min-width: 1280px) {
   .app { grid-template-columns: 256px minmax(0, 1fr) 300px; grid-template-areas: "left main right"; }
-  .col-right { display: flex; }
+  /* A column of full-width panels: "start" here would size the assistant to its widest line. */
+  .col-right { display: flex; align-items: stretch; }
 }
 @media (min-width: 1500px) { .app { grid-template-columns: 272px minmax(0, 1fr) 320px; } }
 
@@ -92,6 +93,8 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .panel:focus { outline: none; }
 .panel:focus-visible { outline: 3px solid var(--navy); }
 #profile-form { display: flex; flex-direction: column; gap: 12px; }
+.example-note { margin: -4px 0 10px; padding: 5px 9px; border-left: 3px solid var(--orange); background: var(--orange-tint); font-size: 13px; color: var(--text); }
+.example-note[hidden] { display: none; }
 .local { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--green); font-weight: 600; }
 .fields { display: flex; flex-direction: column; gap: 12px; }
 .profile-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -100,7 +103,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 #profile-note { flex-basis: 100%; color: var(--slate); }
 /* The search bar, right above the map. */
 .search-panel { padding: 12px 14px; }
-.search-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) minmax(92px, auto) auto; gap: 10px 12px; align-items: start; }
+.search-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(230px, 1.4fr) minmax(92px, auto) auto; gap: 10px 12px; align-items: start; }
 .search-notes { display: flex; flex-wrap: wrap; gap: 2px 18px; }
 .search-go { padding-top: 21px; }
 .search-go .btn-primary { min-height: 40px; white-space: nowrap; }
@@ -111,7 +114,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .search-foot .status { font-weight: 600; color: var(--navy); }
 .start-note.warn { color: var(--red); }
 #travel-map, .network { scroll-margin-top: 72px; }
-#results, #how-it-works, #profile, #search-bar, #receipt, .call-card, #calls-not, #blocked { scroll-margin-top: 72px; }
+#results, #how-it-works, #profile, #search-bar, #receipt, .call-card, #calls-not, #blocked, #key-card, #assistant-settings { scroll-margin-top: 72px; }
 .side-note { padding: 0 2px; line-height: 1.4; }
 
 /* ---- Network section: heading and map ---- */
@@ -172,7 +175,15 @@ legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 #agent-app .ns-w-choice { color: var(--ns-fg); }
 #agent-app .ns-consent { background: #FFF8EC; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
-#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-msg { overflow-wrap: anywhere; }
+/* The runtime's chat, agents and settings stay inside the column, whatever they hold. */
+#assistant, .ask-body, #agent-app, #agent-app [data-ns-slot] { min-width: 0; max-width: 100%; }
+#agent-app [data-ns-slot] * { max-width: 100%; }
+#agent-app .ns-chat, #agent-app .ns-msgs, #agent-app .ns-inputbar, #agent-app .ns-action-status, #agent-app .ns-agents, #agent-app .ns-anode, #agent-app .ns-ameta, #agent-app .ns-settings-body { min-width: 0; }
+#agent-app .ns-input { min-width: 0; flex: 1 1 140px; }
+#agent-app .ns-aname { overflow: hidden; text-overflow: ellipsis; }
+#agent-app pre, #agent-app code { white-space: pre-wrap; overflow-wrap: anywhere; }
+#agent-app p, #agent-app li, #agent-app dd, #agent-app summary, #agent-app label { overflow-wrap: anywhere; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 #agent-app .ns-inputbar { flex-wrap: wrap; }
@@ -238,7 +249,8 @@ body > dialog button { margin-right: 0; }
 @media (max-width: 1100px) {
   .topbar-note { display: none; }
 }
-@media (max-width: 1100px) and (min-width: 641px) {
+/* Below 1500px the topic takes the whole first row, so Start from shows its full choice. */
+@media (max-width: 1499px) and (min-width: 641px) {
   .search-row { grid-template-columns: minmax(0, 1fr) minmax(92px, auto) auto; }
   .search-row .topic-field { grid-column: 1 / -1; }
 }
@@ -262,7 +274,8 @@ body > dialog button { margin-right: 0; }
   html { scroll-padding-top: 8px; }
   #travel-map, .network, #results, #how-it-works, #profile, #search-bar, #receipt, .call-card, #calls-not, #blocked { scroll-margin-top: 8px; }
   .topbar-in { min-height: 0; }
-  .topnav a, .topnav .nav-btn { padding: 4px 7px; font-size: 13.5px; }
+  .topnav a, .topnav .nav-btn { padding: 4px 5px; font-size: 13.5px; }
+  .topnav li:last-child .nav-btn { padding-right: 0; }
   .app { padding-top: 12px; gap: 16px; }
   .panel { padding: 12px; }
   .panel-head { margin-bottom: 8px; }

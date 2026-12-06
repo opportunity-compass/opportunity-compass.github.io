@@ -51,7 +51,8 @@
 .map-label.node .count { color: var(--muted); }
 .map-label.node .count.match { color: var(--green); font-weight: 700; }
 .map-label.node .uni-count { white-space: normal; }
-.travel-frame.zoomed-out .map-label.node .org { display: none; }
+.travel-frame.zoomed-out .map-label.node .org, #travel-map .map-label.node.compact .org { display: none; }
+#travel-map .map-labels .map-label.node.compact2 { max-width: 130px; }
 .blocked-note, .node-note { position: absolute; width: max-content; max-width: min(260px, 40%); white-space: normal; font-size: 12px; line-height: 1.3; color: var(--red); background: rgba(255, 255, 255, 0.95); padding: 3px 6px; border-radius: 3px; border: 1px solid #F1C9C6; }
 .node-note { color: var(--slate); border-color: var(--line); }
 .travel-frame .blocked-note.side-right, .travel-frame .node-note.side-right { transform: translate(12px, -50%); }
@@ -77,26 +78,18 @@
 #travel-map.route-mode .map-label.node:not(.on-route) { background: rgba(255, 255, 255, 0.85); }
 #travel-map.has-selection .routes .seg:not(.hl):not(.halo) { opacity: 0.35; }
 
-/* The inset: the European stops, when the camera shows the world. */
-#travel-map .map-inset {
-  position: absolute; z-index: 3; width: clamp(130px, 24%, 220px); aspect-ratio: 4 / 3;
-  padding: 0; border: 1px solid var(--navy); border-radius: 4px; overflow: hidden;
-  background: #E6EDF5; cursor: zoom-in; font: inherit;
+/* Edge markers: a route stop outside the frame, at the border, pointing the way; click to fly there. */
+#travel-map .map-edge {
+  position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
+  min-height: 30px; max-width: calc(100% - 16px); padding: 3px 10px 3px 8px; font: inherit; font-size: 12.5px; font-weight: 700;
+  line-height: 1.2; white-space: nowrap; color: var(--navy); background: #fff; border: 2px solid var(--orange); border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(18, 59, 104, 0.25); cursor: pointer; pointer-events: auto;
 }
-#travel-map .map-inset[hidden] { display: none; }
-#travel-map .map-inset[data-corner="tl"] { left: 10px; top: 10px; }
-#travel-map .map-inset[data-corner="bl"] { left: 10px; bottom: 10px; }
-#travel-map .map-inset[data-corner="tr"] { right: 10px; top: 10px; }
-#travel-map .map-inset[data-corner="br"] { right: 10px; bottom: 10px; }
-#travel-map .map-inset:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
-#travel-map .map-inset svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#travel-map .map-inset .sea { fill: #E6EDF5; }
-#travel-map .map-inset use { fill: #fff; stroke: #D3DCE7; stroke-width: calc(var(--k) * 1px); }
-#travel-map .map-inset .seg.ok { stroke: var(--orange); stroke-width: calc(var(--k) * 3px); }
-#travel-map .map-inset .seg.halo { stroke: #fff; stroke-width: calc(var(--k) * 8px); }
-#travel-map .map-inset .inset-badges { position: absolute; inset: 0; }
-#travel-map .map-inset .stop-badge { min-width: 20px; height: 20px; font-size: 11px; }
-#travel-map .map-inset .inset-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; text-align: left; font-size: 11px; font-weight: 600; color: var(--navy); background: rgba(255, 255, 255, 0.92); }
+#travel-map .map-edge[hidden] { display: none; }
+#travel-map .map-edge .arrow { display: inline-block; font-size: 16px; line-height: 1; color: var(--navy); transform-origin: 50% 50%; }
+#travel-map .map-edge:hover { background: #FFF4E5; }
+#travel-map .map-edge:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
+#travel-map.route-mode .map-edge { opacity: 1; }
 
 /* Zoom and recentre */
 .map-controls { position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; flex-direction: column; border: 1px solid #B8C3D1; border-radius: 4px; background: #fff; overflow: hidden; }

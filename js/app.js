@@ -6,7 +6,6 @@ import { parseCountries } from "./countries.js";
 import { Maps } from "./maps.js";
 
 const PROFILE_KEY = "compass.profile.v1";
-const NUMBERS = ["no", "one", "two", "three", "four", "five"];
 
 function $(selector) {
   return document.querySelector(selector);
@@ -35,6 +34,8 @@ function reasonText(reason) {
 }
 
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+/** "A", "A and B", "A, B and C". */
+const listText = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
 
 /**
  * The page object. site-actions.js and site.js use App.page.
@@ -75,9 +76,13 @@ export class App {
     this.renderAskSelect();
     $("#forget-profile").addEventListener("click", () => this.forgetProfile());
     $("#model-key-btn").addEventListener("click", () => {
+      // Open the AI settings and bring them to the top of the screen, with what they are for
+      // above them: the key card when no AI is connected, else the settings' own heading.
       const details = $("#assistant-settings");
       details.open = true;
-      details.scrollIntoView({ behavior: this.reducedMotion() ? "auto" : "smooth", block: "center" });
+      const card = $("#key-card");
+      const top = card && !card.hidden ? card : details;
+      top.scrollIntoView({ behavior: this.reducedMotion() ? "auto" : "smooth", block: "start" });
       details.querySelector("summary").focus({ preventScroll: true });
     });
     this.renderReceipt();
@@ -106,10 +111,18 @@ export class App {
     const form = $("#profile-form");
     let saved = {};
     try {
-      saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
+      saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {};
     } catch {
       saved = {};
     }
+    // The fields start filled with an example; say so until the visitor makes them their own.
+    const example = $("#profile-example");
+    if (example) example.hidden = Object.keys(saved).length > 0;
+    const hideExample = (event) => {
+      if (example && ["degree", "phd", "countries", "university"].includes(event.target?.name)) example.hidden = true;
+    };
+    form.addEventListener("input", hideExample);
+    form.addEventListener("change", hideExample);
     if (saved.degree) form.degree.value = saved.degree;
     if (typeof saved.countries === "string") form.countries.value = saved.countries;
     if (typeof saved.university === "string") form.university.value = saved.university;
@@ -217,7 +230,8 @@ export class App {
     note.classList.toggle("warn", Boolean(start.error));
     const auto = $("#start-select").querySelector('option[value="auto"]');
     const fallback = chooseStart(this.config, { university: "" });
-    auto.textContent = start.how === "university" ? `Where you study now: ${start.name}` : `Default: ${fallback.name}`;
+    // Short labels, so the menu is not cut at laptop widths; the note under it gives the full name.
+    auto.textContent = start.how === "university" ? `Your university: ${start.node?.short || start.name}` : `Default: ${fallback.node?.short || fallback.name}`;
     if (start.error) {
       note.textContent = start.error;
     } else if (start.how === "university") {
@@ -287,6 +301,8 @@ export class App {
     form.steps.value = this.defaultSteps();
     this.renderStepsNote();
     form.querySelectorAll('input[name="phd"]').forEach((r) => { r.checked = false; });
+    const example = $("#profile-example");
+    if (example) example.hidden = true;
     this.endTry();
     this.checkCountries();
     this.updateStart();
@@ -600,7 +616,8 @@ export class App {
     }
     const n = this.rows.matching.length;
     const failed = this.failedText();
-    const blocked = `${this.result.blocked.length} blocked`;
+    const skipped = this.skippedNodes();
+    const blocked = `${this.result.blocked.length} blocked${skipped.length ? `, ${skipped.length} skipped by you (${listText(skipped.map((s) => s.label))})` : ""}`;
     const limit = this.limitText();
     if (this.noTopic()) {
       return `Done. No topic given: showing every call found. ${plural(n, "call")}, ${blocked}${failed ? `, ${failed}` : ""}.${limit ? ` ${limit.charAt(0).toUpperCase()}${limit.slice(1)}.` : ""}`;
@@ -649,22 +666,48 @@ export class App {
       h.textContent = nothing;
       return;
     }
+    // Three separate reasons a search ends: nodes that did not answer, nodes the visitor
+    // skipped, and the step limit. Each is named on its own, never folded into another.
     const failed = this.failedNodes().length;
     const failedTail = failed ? `; ${plural(failed, "node")} did not answer` : "";
+    const skipped = this.skippedNodes();
+    const skippedList = listText(skipped.map((n) => n.label));
+    const limit = this.limitText();
+    const limitTail = limit ? `; ${limit}` : "";
+    const answered = nodes.filter((n) => n.state === "live" || n.state === "blocked").length;
     const withMatch = nodes.filter((n) => this.rows.matching.some((r) => r.nodeBase === n.base));
     if (!withMatch.length) {
-      // "Within four stops" is only true when every node asked answered (S5).
-      const answered = nodes.filter((n) => n.state === "live" || n.state === "blocked").length;
-      h.textContent = failed
-        ? `No calls on your topic in the ${plural(answered, "node")} that answered${failedTail}`
-        : `No calls on your topic within ${NUMBERS[this.lastSteps] || this.lastSteps} stop${this.lastSteps === 1 ? "" : "s"}`;
-      if (this.limitText()) h.textContent += `; ${this.limitText()}`;
+      if (skipped.length && !limit && !this.reachedLimit()) {
+        // The visitor's skip ended the search, not the step limit (S5).
+        h.textContent = `You skipped ${skippedList}, so the search stopped after ${plural(answered, "node")}, with no calls on your topic${failedTail}`;
+      } else if (failed) {
+        h.textContent = `No calls on your topic in the ${plural(answered, "node")} that answered${failedTail}`;
+      } else {
+        h.textContent = `No calls on your topic in ${plural(answered, "node")}, up to ${plural(this.lastSteps, "step")} from ${nodes[0].label}`;
+      }
+      if (skipped.length && !h.textContent.startsWith("You skipped")) h.textContent += `; you skipped ${skippedList}`;
+      h.textContent += limitTail;
       return;
     }
     const far = withMatch.reduce((a, b) => (b.hop > a.hop ? b : a));
+    // Count stops as the map's badges and the node panel do: every place on the route, start included.
+    const route = this.maps?.routeNodes || [];
+    const stops = route.length && route.at(-1)?.base === far.base ? route.length : far.hop + 1;
+    const skippedTail = skipped.length ? `; you skipped ${skippedList}` : "";
     h.textContent = (far.hop === 0
       ? `${far.label} has calls on your topic`
-      : `Your request went from ${nodes[0].label} to ${far.label} in ${NUMBERS[far.hop] || far.hop} stop${far.hop === 1 ? "" : "s"}`) + failedTail + (this.limitText() ? `; ${this.limitText()}` : "");
+      : `Your request went from ${nodes[0].label} to ${far.label}: ${stops} stops on your route`) + failedTail + skippedTail + limitTail;
+  }
+
+  /** Nodes the visitor chose not to contact at the consent card. */
+  skippedNodes() {
+    return (this.result?.nodes || []).filter((n) => n.state === "skipped");
+  }
+
+  /** True when a node that answered sits at the step limit, so the limit, not a skip, ended a branch. */
+  reachedLimit() {
+    const limit = this.lastSteps;
+    return Boolean(limit) && (this.result?.nodes || []).some((n) => n.hop >= limit && n.state === "live");
   }
 
   // ---------------- results chrome: summary, replay, jump button ----------------
@@ -685,7 +728,7 @@ export class App {
     }
     // aria-label needs a role to be read on a div (M2).
     strip.setAttribute("role", "region");
-    strip.setAttribute("aria-label", "Summary of your search");
+    strip.setAttribute("aria-label", "Parts of your results");
     strip.addEventListener("click", (e) => this.followSummaryLink(e));
     // The blocked card sits directly under the summary strip (C4).
     const blocked = $("#blocked");
@@ -875,7 +918,10 @@ export class App {
     document.body.classList.toggle("replaying", on);
   }
 
-  /** Lead with the answer: open, not open, blocked, requests (C2). Counts are rows.matching. */
+  /**
+   * Lead with the answer (C2). The counts are shown once, in the row under the map; the
+   * results keep a one-line list of links to each part, with no second copy of the numbers.
+   */
   renderSummary() {
     const strip = $("#summary-strip");
     if (!strip) return;
@@ -896,35 +942,37 @@ export class App {
     const nothing = this.nothingReadText();
     const sent = this.receipt.filter((r) => r.consent === "allowed" || r.consent === "sent").length;
     const receiptId = document.querySelector(".receipt-box")?.id || "receipt";
-    const list = make("ul", `summary-list${nothing || failed.length ? " has-failed" : ""}`, null, strip);
-    const add = (cls, n, text, href, sub, mini = text) => {
-      const li = make("li", `sum sum-${cls}${n ? "" : " zero"}`, null, list);
-      const a = make("a", null, null, li);
-      a.href = href;
-      make("strong", "sum-n", String(n), a);
-      make("span", "sum-t", text, a);
-      if (sub) make("span", "sum-sub", sub, a);
+    const list = make("ul", "summary-list", null, strip);
+    make("li", "sum-lead", "Go to:", list).setAttribute("aria-hidden", "true");
+    // inStrip: the part has something to show in the results, so the line links to it.
+    const add = (cls, n, text, href, mini, inStrip = n > 0, sub = null) => {
+      if (inStrip) {
+        const li = make("li", `sum sum-${cls}`, null, list);
+        const a = make("a", null, text, li);
+        a.href = href;
+        if (sub) make("span", "sum-sub", ` (${sub})`, li);
+      }
       if (miniList) {
         const ma = make("a", null, null, make("li", `mini-${cls}${n ? "" : " zero"}`, null, miniList));
         ma.href = href;
         make("b", null, String(n), ma);
         ma.append(` ${mini}`);
       }
-      return a;
     };
     // When nothing was read there are no counts of calls to give: "0 open" would be false (S5).
     if (!nothing) {
-      add("open", open.length, "open to you", open.length ? "#calls-open" : "#dep-h",
+      add("open", open.length, "Open to you", open.length ? "#calls-open" : "#dep-h", "open to you", open.length > 0,
         toCheck ? `${toCheck} to check on the call page` : null);
-      add("not", not, "not open to you", not ? "#calls-not" : "#dep-h", null, "not open");
-      add("blocked", blockedNodes.length, blockedNodes.length === 1 ? "node blocked" : "nodes blocked",
-        blockedNodes.length || this.result.blocked.length ? "#blocked" : "checks.html", null, "blocked");
+      add("not", not, "Not open to you", not ? "#calls-not" : "#dep-h", "not open");
+      add("blocked", blockedNodes.length, blockedNodes.length === 1 ? "Blocked node" : "Blocked nodes",
+        blockedNodes.length || this.result.blocked.length ? "#blocked" : "checks.html", "blocked",
+        blockedNodes.length > 0 || this.result.blocked.length > 0);
     }
     if (failed.length) {
-      add("failed", failed.length, failed.length === 1 ? "node did not answer" : "nodes did not answer", `#${receiptId}`,
-        failed.map((n) => n.label).join(", "), failed.length === 1 ? `did not answer (${failed[0].label})` : "did not answer");
+      add("failed", failed.length, `Did not answer: ${failed.map((n) => n.label).join(", ")}`, `#${receiptId}`,
+        failed.length === 1 ? `did not answer (${failed[0].label})` : "did not answer");
     }
-    add("receipt", sent, `${sent === 1 ? "request" : "requests"}, profile sent to no one`, `#${receiptId}`);
+    add("receipt", sent, "What left your browser", `#${receiptId}`, `${sent === 1 ? "request" : "requests"}, profile sent to no one`, true);
     this.placeMini();
   }
 
@@ -1320,7 +1368,8 @@ export class App {
     const list = $("#log-list");
     const hit = list?.querySelector(".is-selected");
     if (hit && !fromList) list.scrollTop = Math.max(0, hit.offsetTop - list.offsetTop - 8);
-    this.maps?.announce(`Showing ${$("#node-panel-h").textContent} on the map.`);
+    const ph = $("#node-panel-h");
+    this.maps?.announce(`Showing ${ph.dataset.say || ph.textContent} on the map.`);
     if (!fromList) panel.focus({ preventScroll: true });
   }
 
@@ -1356,6 +1405,7 @@ export class App {
     if (sel.kind === "agreement") {
       const p = sel.partner || {};
       h.textContent = p.name || "Official partner";
+      delete h.dataset.say;
       const list = dl(body);
       row(list, "Kind", "Official partner of a university, no node yet");
       row(list, "Partner of", p.of);
@@ -1371,14 +1421,24 @@ export class App {
       return;
     }
     const names = [...crawl.map((n) => n.label), ...(sel.directory || []).map((n) => n.short)];
-    h.textContent = names.length ? names.join(" and ") : place ? place.name : "Place";
-    if (names.length > 1 && place) make("p", "np-place", place.name, body);
+    // Several nodes in one city: name the city in the heading, then each node with its kind,
+    // so a lab called after its city ("Trento") is not mistaken for the city itself.
+    const many = names.length > 1;
+    h.textContent = many && place ? `Nodes in ${place.name}` : names.length ? names.join(" and ") : place ? place.name : "Place";
+    if (many && place) h.dataset.say = `the nodes in ${place.name}`;
+    else delete h.dataset.say;
+    if (place && names.length) {
+      make("p", "np-place", many ? `City: ${place.name}. ${names.length} nodes here: ${listText(names)}.` : `City: ${place.name}`, body);
+    }
     const route = this.maps?.routeNodes || [];
     const searchDone = Boolean(this.result) && !this.searching;
     for (const node of crawl) {
       const sec = make("div", "np-node", null, body);
-      if (crawl.length + (sel.directory || []).length > 1) make("h4", null, node.label, sec);
       const known = this.directory(node.origin);
+      if (crawl.length + (sel.directory || []).length > 1) {
+        const uni = node.kind === "university" || known?.kind === "university";
+        make("h4", null, `${node.label} (${uni ? "university node" : "lab node"})`, sec);
+      }
       const list = dl(sec);
       row(list, "Organisation", known?.name || node.org || "Not in Compass's directory");
       row(list, "Kind", node.kind === "university" || known?.kind === "university" ? "University node" : "Lab node");
